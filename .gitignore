@@ -101,10 +101,12 @@ OmniXML/dpk/OmniXML_R2006.dpk
 #SimTwo SubFolders
 *.bug/
 *.test/
+*.zips/
 *.zip
 *.7z
 *.scene
 */Zorder.txt
+*/TypeList.txt
 MobileRobot*
 MSL*
 GASData
@@ -113,6 +115,28 @@ EKF_Beacon_Laser_Sol
 MotorModel_Bio
 RobotFactoryLite2021
 cad
+BeaconCorrection
+CartPole
+Dragster
+LFRD24*
+LineFollower*
+Manipulator*
+Mecatronica*
+Micromouse*
+meArm*
+omni_architectures_locomotion
+Omni3
+PointCloud_Scanner
+RIND*
+RobotFactory*
+RAF4*
+VL_Scanner
+ZMQGeneric
+zips
+rafliteduinoHWLoopESPSimple
+Solenoid
+MotorModel*
+releases/
 
 .vscode/launch.json
 .vscode/settings.json
