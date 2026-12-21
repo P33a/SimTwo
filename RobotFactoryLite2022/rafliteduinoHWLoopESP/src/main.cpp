@@ -39,11 +39,9 @@
 #include <WiFiUdp.h>
 #include <ArduinoOTA.h>
 
-byte UsingSimulator;
+byte UsingSimulator, testIR;
 byte go;
 
-//char ssid[32];
-//char password[32];
 String ssid, password;
 
 int ssid_idx, pass_idx;
@@ -60,7 +58,6 @@ uint8_t UdpInPacket[UDP_MAX_SIZE];  // buffer for incoming packets
 uint8_t UdpOutPacket[UDP_MAX_SIZE];  // buffer for outgoing packets
 int UdpBufferSize = UDP_MAX_SIZE;
 
-
 #include <Wire.h>
 #include <Adafruit_MotorShield.h>
 
@@ -71,8 +68,18 @@ Adafruit_DCMotor* M1;
 Adafruit_DCMotor* M2;
 Adafruit_DCMotor* M3;
 
+#include <VL53L0X.h>
+
+VL53L0X sensor;
+float distance, prev_distance;
+
 void sim_loop(void);
 void real_loop(void);
+
+#define NUM_PARS 16
+
+float Pars[NUM_PARS + 1];
+uint8_t send_par_index, recv_par_index;
 
 void process_serial_packet(char channel, uint32_t value, channels_t& obj);
 
@@ -108,48 +115,28 @@ byte readTouchSwitch(void)
 
 void control(robot_t& robot);
 
-volatile int encoder1_pos = 0;
-volatile int encoder2_pos = 0;
+#include <ESP32Encoder.h>
 
-int encoder1_state, encoder2_state;
-int encoder_table[16] = {0, 1, -1, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, -1, 1, 0};
-
-void IRAM_ATTR EncodersInterrupt(void)
-{
-  byte next_state, table_input;
-
-  next_state = digitalRead(ENC1_A) << 1;
-  next_state |= digitalRead(ENC1_B);
-
-  table_input = (encoder1_state << 2) | next_state;
-  encoder1_pos += encoder_table[table_input];
-  encoder1_state = next_state;
-
-
-  next_state = digitalRead(ENC2_A) << 1;
-  next_state |= digitalRead(ENC2_B);
-
-  table_input = (encoder2_state << 2) | next_state;
-  encoder2_pos -= encoder_table[table_input];
-  encoder2_state = next_state;
-}
+ESP32Encoder encoder1, encoder2;
 
 //uint32_t delta, current, previous, interval = 40000UL;
 schedule_t schedule;
 
 void setMotorPWM(Adafruit_DCMotor* M, int new_PWM, int enable = 1)
 {
-  int PWM_max = 255;
+  int PWM_max = 200;
   if (new_PWM >  PWM_max) new_PWM =  PWM_max;
   if (new_PWM < -PWM_max) new_PWM = -PWM_max;
   //PWM_act = new_PWM;
 
+  int PWM_offset = 10; // Dead zone compensation
   if (enable) {
     if (new_PWM >= 0) {
-      M->setSpeed(new_PWM);
+      if (new_PWM == 0) M->setSpeed(0);
+      else M->setSpeed(new_PWM + PWM_offset);
       M->run(BACKWARD); 
     } else {
-      M->setSpeed(abs(new_PWM));
+      M->setSpeed(abs(new_PWM) + PWM_offset);
       M->run(FORWARD);
     }
   } else {
@@ -290,7 +277,7 @@ void WiFiGotIP(WiFiEvent_t event, WiFiEventInfo_t info)
 
   ip_on = Udp.begin(localUdpPort);
   Serial.printf("Now listening at IP %s, UDP port %d\n", WiFi.localIP().toString().c_str(), localUdpPort);
-
+  
   ArduinoOTA.begin(); 
 }
 
@@ -298,13 +285,33 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info)
 {
   Serial.println("Disconnected from WiFi access point");
   Serial.print("WiFi lost connection. Reason: ");
-  Serial.println(info.disconnected.reason);
+  Serial.println(info.prov_fail_reason);
   udp_on = 0;
   ip_on = 0;
+  wifi_init();
   //Serial.println("Trying to Reconnect");
   //WiFi.begin(ssid, password);
 }
 
+
+void fill_sane_pars(void)
+{
+  int i;
+  for (i = 0; i < NUM_PARS; i++) {
+    Pars[i] = 0;  
+  } 
+
+  Pars[0] = 10.5;  // Kp
+  Pars[1] = 22;    // Ki
+  Pars[2] = 2;     // Kd
+  Pars[3] = 9.85;  // Kf
+
+}
+
+ #define RXD2 13
+ #define TXD2 12
+ #define IR_CARRIER 5
+ 
 void setup()
 {
   // Set the pins as input or output as needed
@@ -315,10 +322,27 @@ void setup()
 
   pinMode(TOUCHSW_pin, INPUT_PULLUP);
 
-  UsingSimulator = 0;
+  pinMode(IR_CARRIER, OUTPUT);
+
+  // setting PWM properties
+  const int freq = 56000;
+  const int ledChannel = 0;
+  const int resolution = 8;
+    // configure LED PWM functionalitites
+  ledcSetup(ledChannel, freq, resolution);
+  
+  // attach the channel to the GPIO to be controlled
+  ledcAttachPin(IR_CARRIER, ledChannel);
+  int dutyCycle = 64;
+  ledcWrite(ledChannel, dutyCycle);
+
+  UsingSimulator = 1;
+  testIR = 0;
 
   schedule.interval = 40000UL;
   robot.dt = 1e-6 * schedule.interval; // in seconds
+
+  fill_sane_pars();
 
   // Reserve SSID and password buffers
   //ssid.reserve(32);
@@ -339,12 +363,14 @@ void setup()
   password = NVS.getString("PASS");
   if (password.length() > 0) pass_done = 1;
 
-  wifi_init();
+  //wifi_init();
 
   Serial.begin(115200);
   serial_channels.init(process_serial_packet, serial_write);
   Serial.println("Init Begin!");
   
+  Serial2.begin(2400, SERIAL_8N1, RXD2, TXD2);
+
   if (!UsingSimulator) {
     Wire.begin();
     //Wire.setClock(400000UL);
@@ -364,27 +390,54 @@ void setup()
     //M1->setSpeed(100);
     //M1->run(BACKWARD); 
     //M1->run(FORWARD); 
-    M2->setSpeed(50);
-    M2->run(BACKWARD); 
+    //M2->setSpeed(50);
+    //M2->run(BACKWARD); 
 
     M3 = AFMS.getMotor(3);
+
+    sensor.setTimeout(500);
+    while (!sensor.init()) {
+      Serial.println(F("Failed to detect and initialize VL53L0X!"));
+      delay(100);
+    }    
+    Serial.println("VL53L0X initialized!");
+
+#if defined LONG_RANGE
+  // lower the return signal rate limit (default is 0.25 MCPS)
+  sensor.setSignalRateLimit(0.1);
+  // increase laser pulse periods (defaults are 14 and 10 PCLKs)
+  sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodPreRange, 18);
+  sensor.setVcselPulsePeriod(VL53L0X::VcselPeriodFinalRange, 14);
+#endif
+
+#if defined HIGH_SPEED
+  // reduce timing budget to 20 ms (default is about 33 ms)
+  sensor.setMeasurementTimingBudget(20000);
+#endif    
   }
+
+  // Enable the weak pull up resistors
+	ESP32Encoder::useInternalWeakPullResistors=UP;
+
+  // use pin ENC1_A and ENC1_B for the first encoder
+  encoder1.attachFullQuad(ENC1_A, ENC1_B);
+  
+  // use pin ENC2_A and ENC2_B for the second encoder (reverse order to correct signal)
+  encoder2.attachFullQuad(ENC2_B, ENC2_A);
+      
+  // clear the encoder's raw count and set the tracked count to zero
+  encoder1.clearCount();
+  encoder2.clearCount();  
 
   // AD configuration
   analogReadResolution(10);
   analogSetAttenuation(ADC_0db);
 
-  // Timer interrupt for the encoder
-  timer_enc = timerBegin(0, 80, true);
-  timerAttachInterrupt(timer_enc, &EncodersInterrupt, true);
-  timerAlarmWrite(timer_enc, 50, true);
-  timerAlarmEnable(timer_enc);
-
   udp_channels.init(process_serial_packet, udp_write);
 
-  WiFi.onEvent(WiFiStationConnected, SYSTEM_EVENT_STA_CONNECTED);
-  WiFi.onEvent(WiFiGotIP, SYSTEM_EVENT_STA_GOT_IP);
-  WiFi.onEvent(WiFiStationDisconnected, SYSTEM_EVENT_STA_DISCONNECTED);
+  WiFi.onEvent(WiFiStationConnected, ARDUINO_EVENT_WIFI_STA_CONNECTED);
+  WiFi.onEvent(WiFiGotIP, ARDUINO_EVENT_WIFI_STA_GOT_IP);
+  WiFi.onEvent(WiFiStationDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 
   //if (WiFi.status() == WL_CONNECTED) {
   //  Udp.begin(localUdpPort);
@@ -435,26 +488,27 @@ void setup()
   //ArduinoOTA.begin();  
 
   // Robot Parameters
-  robot.b = 0.137 / 2;
-  robot.r1 = 0.065 / 2;
-  robot.r2 = 0.065 / 2;
+  //robot.b = 0.137 / 2;
+  robot.r1 = 0.07 / 2;
+  robot.r2 = 0.07 / 2;
 
   robot.dv_max = 5 * robot.dt;  // Linear velocity change per control period
   robot.dw_max = 10 * robot.dt; // Angular velocity change per control period
 
   robot.state = 0;
   robot.solenoid_state = 1;
+  Serial.println("\nSetup Finished!");
 }
 
 
 void readEncoders(void)
 {
-  cli();  // Must be done with the interrupts disabled
-  robot.enc1 = encoder1_pos;
-  robot.enc2 = encoder2_pos;
+  cli();  // Must be done with the interrupts disabled: minimize lost count betwween read and clear
+  robot.enc1 = encoder1.getCount();
+  encoder1.clearCount();
 
-  encoder1_pos = 0;
-  encoder2_pos = 0;
+  robot.enc2 = encoder2.getCount();
+  encoder2.clearCount();
   sei();
 
   robot.Senc1 += robot.enc1;
@@ -469,7 +523,7 @@ void readIRSensors(void)
 {
   byte c;  // Read the five IR sensors using the AD converter
   for (c = 0; c < 5; c++) {
-    IRLine.IR_values[c] = 1023 - analogRead(analog_pins[4 - c]);
+    IRLine.IR_values[c] = 1023 - analogRead(analog_pins[c]);
   }
 }
 
@@ -484,6 +538,7 @@ uint32_t encodeIRSensors(void)
 }
 
 
+
 void process_serial_packet(char channel, uint32_t value, channels_t& obj)
 {
   channels_u val;
@@ -492,6 +547,18 @@ void process_serial_packet(char channel, uint32_t value, channels_t& obj)
   if (channel == 'o') {  // Clear acumulated encoder
     robot.Senc1 = 0;
     robot.Senc2 = 0;
+
+  } else if (channel == 'J')  {  // Start Pars
+    if ((value & 0xFF) < NUM_PARS) {
+      recv_par_index = value & 0xFF;
+    }      
+
+  } else if (channel == 'H')  {  // Each Par
+    if (recv_par_index >= 0) {
+      Pars[recv_par_index] = val.f;
+      recv_par_index++;
+      if (recv_par_index >= NUM_PARS) recv_par_index = 0;
+    }      
   
   } else if (channel == 'R')  { 
     robot.enc1 = int16_t((value >> 16) & 0xFFFF);
@@ -537,6 +604,7 @@ void process_serial_packet(char channel, uint32_t value, channels_t& obj)
     robot.T2 = (value >> 0) & 0xFFFF;
 
   } else if (channel == 'p') { // Set PID parameter
+    Pars[0] = val.f; 
     robot.PID1.Kp = val.f;
     robot.PID2.Kp = val.f;
 
@@ -545,14 +613,17 @@ void process_serial_packet(char channel, uint32_t value, channels_t& obj)
       robot.PID1.Se = robot.PID1.Se * robot.PID1.Ki / val.f;
       robot.PID2.Se = robot.PID2.Se * robot.PID2.Ki / val.f;
     }
+    Pars[1] = val.f; 
     robot.PID1.Ki = val.f;
     robot.PID2.Ki = val.f;
 
   } else if (channel == 'm') { // Set PID parameter
+    Pars[2] = val.f; 
     robot.PID1.Kd = val.f;
     robot.PID2.Kd = val.f;
 
   } else if (channel == 'n') { // Set PID parameter
+    Pars[3] = val.f; 
     robot.PID1.Kf = val.f;
     robot.PID2.Kf = val.f;
 
@@ -560,14 +631,31 @@ void process_serial_packet(char channel, uint32_t value, channels_t& obj)
     robot.solenoid_state = value;
 
   }
+}
 
 
+void testIR_loop(void)
+{
+  uint32_t t;
+  byte b;
+  
+  if (Serial.available()) {
+    b = Serial.read();
+    Serial2.write(b);
+  }  
+
+  if (Serial2.available()) {
+    b = Serial2.read();
+    Serial.write(b);
+  }  
 }
 
 void loop(void)
 {
   if (UsingSimulator) {
     sim_loop();
+  } else if (testIR) {
+    testIR_loop();
   } else {
     real_loop();
   }
@@ -580,7 +668,6 @@ void loop(void)
       int i;
       udp_on = 1;
       // receive incoming UDP packets
-      // and forward it to the serial port
 
       //Serial.printf("Received %d bytes from %s, port %d\n", packetSize, Udp.remoteIP().toString().c_str(), Udp.remotePort());
       int len = Udp.read(UdpInPacket, UdpBufferSize - 1);
@@ -593,7 +680,8 @@ void loop(void)
         udp_channels.StateMachine(UdpInPacket[i]);
         //Serial.write(UdpInPacket[i]);
       }
-    }       
+    }      
+  
   }
 }
 
@@ -620,17 +708,30 @@ void send_udp_channels(void)
   udp_channels.send('S', robot.Senc1, robot.Senc2);
   udp_channels.send('T', robot.T1, robot.T2);
   
-  udp_channels.sendFloat('v', robot.v1e);
+  udp_channels.sendFloat('v', robot.ve);
   udp_channels.sendFloat('w', robot.we);
   
   udp_channels.sendFloat('x', robot.x);
   udp_channels.sendFloat('y', robot.y);
+  //udp_channels.sendFloat('x', IRLine.pos_right);
+  //udp_channels.sendFloat('y', IRLine.pos_left);
   udp_channels.sendFloat('t', robot.theta);
 
-  udp_channels.sendFloat('p', robot.PID1.Kp);
-  udp_channels.sendFloat('i', robot.PID1.Ki);
-  udp_channels.sendFloat('m', robot.PID1.Kd);
-  udp_channels.sendFloat('n', robot.PID1.Kf);
+  //udp_channels.sendFloat('p', robot.PID1.Kp);
+  //udp_channels.sendFloat('i', robot.PID1.Ki);
+  //udp_channels.sendFloat('m', robot.PID1.Kd);
+  //udp_channels.sendFloat('n', robot.PID1.Kf);
+
+  udp_channels.send('l', byte(IRLine.total / 20), IRLine.cross_count, IRLine.crosses, byte(IRLine.blacks * 10));
+
+  // send Pars Table sequentially (num_pars_to_send for each loop)
+  int num_pars_to_send = 4;
+  udp_channels.send('J', num_pars_to_send, send_par_index);
+  for (int i = 0; i < num_pars_to_send; i++) {
+    udp_channels.sendFloat('H', Pars[send_par_index]);
+    send_par_index++;
+    if (send_par_index >= NUM_PARS) send_par_index = 0;
+  }
 
   udp_channels.send('P', robot.state, schedule.delta / 100);
   udp_send_buffer();
@@ -648,15 +749,21 @@ void real_loop(void)
     //if (b == '(') {robot.v1_PWM = 50;}
     if (b == '(') {robot.v += 0.1; robot.w = 0;}
     if (b == '/') {robot.v = 0; robot.w = 1.5;}
-    if (b == '=') {robot.v = 0; robot.w =-50;}
+    if (b == '=') {robot.v = 0; robot.w =-1.5;}
     //if (b == ')') {robot.v2_PWM = 50;}
     if (b == ')') {robot.v -= -0.1; robot.w = 0;}
     //if (b == '?') {robot.v1_PWM = 0; robot.v2_PWM = 0;} 
     if (b == '?') {robot.v = 0; robot.w = 0;}
-    if (b == '\\') robot.state = 0;
-    if (b == '*') robot.state = 1;
+    if (b == '\\') robot.state = 100;
+    if (b == '*') robot.state = 101;
     serial_channels.StateMachine(b);
   }
+
+  if(sensor.readRangeAvailable()) {
+    prev_distance = distance;
+    distance = sensor.readRangeMillimeters() * 1e-3;
+  }
+
 
   schedule.current = micros();
   schedule.delta = schedule.current - schedule.previous;
@@ -670,6 +777,9 @@ void real_loop(void)
     readIRSensors();
     t = micros() - t;
 
+    // Start new distance measure
+    sensor.startReadRangeMillimeters();
+
     robot.LastTouchSwitch = robot.TouchSwitch;
     robot.TouchSwitch = readTouchSwitch();
 
@@ -680,6 +790,9 @@ void real_loop(void)
     robot.odometry();
     control(robot);
 
+    // Later: read the real battery voltage
+    robot.battery_voltage = 7.4;
+
     setSolenoidState();
 
     //robot.accelerationLimit();
@@ -688,8 +801,8 @@ void real_loop(void)
 
     // Auto Control mode selection:
     // States for 0 to 199 are for PID control
-    // States for 200 to 255 are for direct PWM control
-    robot.VWToPWM();
+    // States for 200 to 255 are for direct Voltage control
+    robot.VWToMotorsVoltage();
 
     setMotorsPWM(robot.PWM_1, robot.PWM_2);
     //setMotorsPWM(50, 150);
@@ -715,8 +828,14 @@ void real_loop(void)
        Serial.print(IRLine.IR_values[c]);
     }
 
-    Serial.print(F(" T: "));
+    Serial.print(" S: ");
+    serial_print_format(robot.state, 0);    
+
+    Serial.print(" T: ");
     serial_print_format(robot.TouchSwitch, 0);
+     
+    Serial.print(" D: ");
+    Serial.print(distance);
 
     /*
     Serial.print(F(" V: "));
@@ -742,6 +861,8 @@ void sim_loop(void)
   if (Serial.available()) {
     b = Serial.read();
     serial_channels.StateMachine(b);
+    if (b == '?')
+      Serial.print(WiFi.localIP().toString());   
   }
 
   if (go) {
@@ -760,9 +881,14 @@ void sim_loop(void)
     //robot.accelerationLimit();
     robot.v = robot.v_req;
     robot.w = robot.w_req;
-    robot.VWToPWM();
 
-    //Serial.print(WiFi.localIP().toString());    
+    robot.VWToMotorsVoltage();
+    
+    robot.battery_voltage = 7.4;
+    robot.PWM_1 = robot.u1 / robot.battery_voltage * 255;
+    robot.PWM_2 = robot.u2 / robot.battery_voltage * 255;
+    
+    //Serial.print(WiFi.localIP().toString());   
     //Serial.print(F(" "));
  
     serial_channels.send('s',  robot.state);
@@ -786,3 +912,9 @@ void sim_loop(void)
     if(udp_on) send_udp_channels();
   }*/
 }
+
+
+// TODO
+// Remote text debug
+// Save/Load Pars to Flash
+

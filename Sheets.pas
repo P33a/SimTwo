@@ -1,6 +1,6 @@
 unit Sheets;
 
-{$MODE Delphi}
+{$MODE Delphi}{$H+}
 
 interface
 
@@ -366,6 +366,7 @@ end;
 
 procedure TFSheets.FormShow(Sender: TObject);
 begin
+  MakeFullyVisible();
   if FileExists('Global.S2Sheet') then
     LoadSheet(ActSheet, 'Global.S2Sheet');
 
@@ -1104,6 +1105,8 @@ var ir, ic: integer;
 begin
   for ir := 0 to M.rows - 1 do begin
     for ic := 0 to M.cols - 1 do begin
+      if (r + ir >= FSheets.ActSheet.SGrid.RowCount) then continue;
+      if (c + ic >= FSheets.ActSheet.SGrid.ColCount) then continue;
       FSheets.ActSheet.EditCell(r + ir, c + ic).ParseText(format(FormatString, [MGetv(M, ir ,ic)]));
     end;
   end;

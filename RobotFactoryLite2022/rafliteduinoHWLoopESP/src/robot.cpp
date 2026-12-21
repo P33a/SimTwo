@@ -29,11 +29,12 @@
 #include <Arduino.h>
 #include "robot.h"
 #include "IRLine.h"
+#include "proj_types.h"
 
 robot_t::robot_t()
 {
   pulses_to_meters = 0.0000532;
-  wheel_dist = 0.13;
+  wheel_dist = 0.135;
   dv_max = 5;
   dw_max = 10;
 }
@@ -45,8 +46,14 @@ void robot_t::odometry(void)
   //v2e = pulses_to_meters * enc2 / dt;
   
   // Alt version
-  v1e = enc1 * TWO_PI * r1 / (2.0 * 1920.0 * dt);
-  v2e = enc2 * TWO_PI * r2 / (2.0 * 1920.0 * dt);
+  //v1e = enc1 * TWO_PI * r1 / (2.0 * 1920.0 * dt);
+  //v2e = enc2 * TWO_PI * r2 / (2.0 * 1920.0 * dt);
+
+  w1e = enc1 * TWO_PI / (2.0 * 1920.0 * dt);
+  w2e = enc2 * TWO_PI / (2.0 * 1920.0 * dt);
+
+  v1e = w1e * r1;
+  v2e = w2e * r2;
 
   // Estimate robot speed
   ve = (v1e + v2e) / 2.0;
@@ -76,15 +83,19 @@ void robot_t::setRobotVW(float Vnom, float Wnom)
 
 void robot_t::followLineRight(IRLine_t& IRLine, float Vnom, float K)
 {
-  v_req = Vnom;
   w_req = K * IRLine.pos_right;
+  //w_req = w_req * fabs(w_req);
+  v_req = fmax(0, Vnom - 0.1 * fabs(w_req));
+  //v_req = Vnom;
 }
 
 
 void robot_t::followLineLeft(IRLine_t& IRLine, float Vnom, float K)
 {
-  v_req = Vnom;
   w_req = K * IRLine.pos_left;
+  //w_req = w_req * fabs(w_req);
+  v_req = fmax(0, Vnom - 0.1 * fabs(w_req));
+  //v_req = Vnom;
 }
 
 void robot_t::followLine(IRLine_t& IRLine, float Vnom, float K)
@@ -113,26 +124,29 @@ void robot_t::accelerationLimit(void)
 }
 
 
-void robot_t::VWToPWM(void)
+void robot_t::VWToMotorsVoltage(void)
 {
   v1ref = v + w * wheel_dist / 2;
   v2ref = v - w * wheel_dist / 2;  
   
   // Auto Control mode selection:
   // States for 0 to 199 are for PID control
-  // States for 200 to 255 are for direct PWM control
+  // States for 200 to 255 are for direct voltage control
   if (state >= 200) control_mode = cm_pwm;
   else control_mode = cm_pid;
 
   if (control_mode == cm_pid) {
-    PWM_1 = 0;
-    PWM_2 = 0;      
+    u1 = 0;
+    u2 = 0;      
 
-    if (v1ref != 0) PWM_1 = PID1.calc(v1ref, v1e);
+    if (v1ref != 0) u1 = PID1.calc(v1ref, v1e);
     else PID1.Se = 0;
 
-    if (v2ref != 0) PWM_2 = PID2.calc(v2ref, v2e);
+    if (v2ref != 0) u2 = PID2.calc(v2ref, v2e);
     else PID2.Se = 0;
+
+    PWM_1 = u1 / battery_voltage * 255;
+    PWM_2 = u2 / battery_voltage * 255;
   }
 }
 

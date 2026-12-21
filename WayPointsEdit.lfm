@@ -13,7 +13,7 @@ object FWayPointsEdit: TFWayPointsEdit
   OnClose = FormClose
   OnShow = FormShow
   SessionProperties = 'Top;Left'
-  LCLVersion = '1.8.2.0'
+  LCLVersion = '2.1.0.0'
   object Label1: TLabel
     Left = 60
     Height = 13

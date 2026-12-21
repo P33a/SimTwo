@@ -219,6 +219,8 @@ type
 
   TSolidLink = class;
 
+  { TAxis }
+
   TAxis = class
     ParentLink: TSolidLink;
     GLObj: TGLBaseSceneObject;
@@ -247,6 +249,7 @@ type
     procedure GLSetPosition;
     function isCircular: boolean;
     procedure GetLimits(out MinLimit, Maxlimit: double);
+    procedure SetLinkActive(aActive: boolean);
   end;
 
 
@@ -381,7 +384,7 @@ type
   end;
 
   TSensorKind = (skGeneric, skIR, skIRSharp, skSonar, skCapacitive, skInductive,
-                 skBeacon, skFloorLine, skRanger2D, skIMU, skRFID, skPenTip, skSolenoid, skSprayGun);
+                 skBeacon, skFloorLine, skRanger2D, skIMU, skRFID, skPenTip, skSolenoid, skSprayGun, skBeacon2D);
 
   TSensor = class
     ID: string;
@@ -408,6 +411,7 @@ type
     //procedure SetMeasure(Index: Integer; AMeasure: TSensorMeasure);
 
   public
+    SampleCount: integer;
     Measures: array of TSensorMeasure;
 
     constructor Create(MeasuresCount: integer = 1);
@@ -428,7 +432,7 @@ type
 const
   SensorKindStrings: array[TSensorKind] of string =
   ('Generic', 'IR', 'IRSharp', 'Sonar', 'Capacitive', 'Inductive',
-   'Beacon', 'FloorLine', 'Ranger2D', 'IMU', 'RFID', 'PenTip', 'Solenoid', 'SprayGun');
+   'Beacon', 'FloorLine', 'Ranger2D', 'IMU', 'RFID', 'PenTip', 'Solenoid', 'SprayGun', 'Beacon2D');
 
 type
   TSensorList = class(TList)
@@ -1254,6 +1258,7 @@ begin
 end;
 
 function TAxis.GetSpeed(dt: double): double;
+var lambda: double;
 begin
   result := 0;
   if dJointGetType(ParentLink.joint) = ord(dJointTypeHinge) then begin
@@ -1267,13 +1272,17 @@ begin
   end else if dJointGetType(ParentLink.joint) = ord(dJointTypeSlider) then begin
     result := dJointGetSliderPositionRate(ParentLink.joint);
   end;
-  exit;
+  //exit;
 
-  //lambda := 0.9;
-  //filt_speed := (1 - speed_lambda)* result + speed_lambda * filt_speed;
-  last_pos := cur_pos;
-  cur_pos := GetPos();
-  filt_speed := DiffAngle(cur_pos, last_pos) / dt;
+  //lambda := exp(dt / 1e-3 * ln(0.03));
+  //lambda := power(0.03, dt / 1e-3);
+  lambda := 1;
+  filt_speed := (1 - lambda)* filt_speed + lambda * result;
+  //lambda := 0.97;
+  //filt_speed := (1 - lambda)* result + lambda * filt_speed;
+  //last_pos := cur_pos;
+  //cur_pos := GetPos();
+  //filt_speed := DiffAngle(cur_pos, last_pos) / dt;
   result := filt_speed;
   //filt_speed := result;
   //TODO more Joint types
@@ -1365,6 +1374,15 @@ begin
     MaxLimit := dJointGetHingeParam(ParentLink.joint, dParamHiStop);
   end;
   //TODO more Joint types
+end;
+
+procedure TAxis.SetLinkActive(aActive: boolean);
+begin
+  if aActive then begin
+    dJointEnable(ParentLink.joint);
+  end else begin
+    dJointDisable(ParentLink.joint);
+  end;
 end;
 
 { TSolidLink }
@@ -1537,6 +1555,7 @@ begin
   Rays := TSensorRayList.Create;
 
   CreateMeasures(MeasuresCount);
+  SampleCount := 0;
 end;
 
 destructor TSensor.Destroy;
@@ -1600,16 +1619,18 @@ begin
 
     skRanger2D: begin
       pers := dt / Period;
-      active_rays := round(Rays.Count * pers) + 1;
+      active_rays := round(Rays.Count * pers);
 
       first_active_ray :=  round(Rays.Count * TimeFromLastMeasure / Period);
       for i := 0 to Rays.Count - 1 do begin
-        if (i >= first_active_ray) and (i <= first_active_ray + active_rays) then begin
+        if (i >= first_active_ray) and (i < first_active_ray + active_rays) then begin
+        //if true then begin
           dGeomEnable(Rays[i].Geom);
         end else begin
           dGeomDisable(Rays[i].Geom);
         end;
       end;
+      //exit;
     end;
 
   end;
@@ -1746,7 +1767,7 @@ begin
         value := 0;
         n := Rays.Count;
         for i := 0 to n - 1 do begin
-          if (Rays[1].Measure.has_measure) and
+          if (Rays[i].Measure.has_measure) and
              (HitSolid <> nil) and
              (HitSolid.kind = skFloor) then begin
             if InsideGLPolygonsTaged(Rays[i].Measure.pos[0], Rays[i].Measure.pos[1], HitSolid.AltGLObj) then begin
@@ -1763,6 +1784,30 @@ begin
          // if InsideGLPolygonsTaged(Rays[0].Measure.pos[0], Rays[0].Measure.pos[1], HitSolid.AltGLObj) then
          // value := 1
          //end;
+      end;
+    end;
+
+    skBeacon2D: begin
+      with Measures[0] do begin
+        dist := 0;
+        has_measure := false;
+        HitSolid := nil;
+        value := 0;
+        n := 0;
+        for i := 0 to Rays.Count - 1 do begin
+          if (Rays[i].Measure.has_measure) then begin
+            has_measure := true;
+            dist := dist + Rays[i].Measure.dist;
+            n := n + 1;
+            if not assigned(HitSolid) and assigned(Rays[i].Measure.HitSolid) then begin
+              HitSolid := Rays[i].Measure.HitSolid;
+            end;
+          end;
+        end;
+        if n > 0 then begin
+          value := dist / n;
+          //value := n;
+        end;
       end;
     end;
 
@@ -1843,6 +1888,7 @@ begin
       n := MeasuresCount;
       for i := 0 to n - 1 do begin
         Measures[i].value := Rays[i].Measure.dist;
+        Measures[i].has_measure := true;
       end;
     end;
 

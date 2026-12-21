@@ -16,7 +16,7 @@ object FChart: TFChart
   OnKeyDown = FormKeyDown
   OnShow = FormShow
   SessionProperties = 'EditFileName.Text;EditMaxPoints.Text;Left;PageControl.TabIndex;Top;CBFreeze.Checked;CBZeroCross.Checked'
-  LCLVersion = '1.8.2.0'
+  LCLVersion = '3.2.0.0'
   object PageControl: TPageControl
     Left = 0
     Height = 416
@@ -24,6 +24,7 @@ object FChart: TFChart
     Width = 724
     ActivePage = TabTimeChart
     Align = alBottom
+    Anchors = [akTop, akLeft, akRight, akBottom]
     TabIndex = 0
     TabOrder = 0
     object TabTimeChart: TTabSheet
@@ -51,8 +52,8 @@ object FChart: TFChart
         Width = 50
         Anchors = [akLeft, akBottom]
         Caption = 'Refresh'
-        OnClick = BChartRefreshClick
         TabOrder = 1
+        OnClick = BChartRefreshClick
       end
       object BClear: TButton
         Left = 132
@@ -61,8 +62,8 @@ object FChart: TFChart
         Width = 50
         Anchors = [akLeft, akBottom]
         Caption = 'Clear'
-        OnClick = BClearClick
         TabOrder = 2
+        OnClick = BClearClick
       end
       object BSave: TButton
         Left = 186
@@ -71,8 +72,8 @@ object FChart: TFChart
         Width = 71
         Anchors = [akLeft, akBottom]
         Caption = 'Save Chart'
-        OnClick = BSaveClick
         TabOrder = 3
+        OnClick = BSaveClick
       end
       object Chart: TChart
         Left = 184
@@ -120,20 +121,20 @@ object FChart: TFChart
         Width = 59
         Anchors = [akLeft, akBottom]
         Caption = 'Save Log'
-        OnClick = BSaveLogClick
         TabOrder = 6
+        OnClick = BSaveLogClick
       end
       object CBFreeze: TCheckBox
         Left = 464
-        Height = 19
-        Top = 370
-        Width = 53
+        Height = 17
+        Top = 372
+        Width = 51
         Anchors = [akLeft, akBottom]
         Caption = '&Freeze'
         Checked = True
-        OnClick = CBFreezeClick
         State = cbChecked
         TabOrder = 7
+        OnClick = CBFreezeClick
       end
       object Label1: TLabel
         Left = 598
@@ -160,19 +161,20 @@ object FChart: TFChart
         Width = 59
         Anchors = [akRight, akBottom]
         Caption = 'Set'
-        OnClick = BSetClick
         TabOrder = 9
+        OnClick = BSetClick
       end
       object CBZeroCross: TCheckBox
         Left = 520
-        Height = 19
-        Top = 369
-        Width = 72
+        Height = 17
+        Top = 372
+        Width = 70
+        Anchors = [akLeft, akBottom]
         Caption = 'Zero Cross'
         Checked = True
-        OnChange = CBZeroCrossChange
         State = cbChecked
         TabOrder = 10
+        OnChange = CBZeroCrossChange
       end
     end
     object TabUserCharts: TTabSheet
@@ -185,6 +187,7 @@ object FChart: TFChart
         Top = 0
         Width = 580
         Anchors = [akTop, akLeft, akRight, akBottom]
+        ParentBackground = False
         TabOrder = 0
       end
     end

@@ -1188,6 +1188,8 @@ struct dxHashSpace : public dxSpace {
 
 
   //----- dJoint -----
+  procedure dJointEnable(const dJointID: TdJointID); cdecl; external ODEDLL;
+  procedure dJointDisable(const dJointID: TdJointID); cdecl; external ODEDLL;
   {$IFDEF PARODE}
   // breakable joints
   procedure dJointSetBreakable (const dJointID: TdJointID; b: integer); cdecl; external ODEDLL;

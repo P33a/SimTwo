@@ -3,7 +3,7 @@ object FMain: TFMain
   Height = 433
   Top = 142
   Width = 550
-  Caption = 'FMain'
+  Caption = 'ZMQCam.skel'
   ClientHeight = 433
   ClientWidth = 550
   OnClose = FormClose
@@ -11,7 +11,7 @@ object FMain: TFMain
   OnDestroy = FormDestroy
   OnPaint = FormPaint
   OnShow = FormShow
-  LCLVersion = '1.8.2.0'
+  LCLVersion = '2.1.0.0'
   object EditPacketCount: TEdit
     Left = 456
     Height = 23
@@ -25,6 +25,5 @@ object FMain: TFMain
     Top = 32
     Width = 80
     TabOrder = 1
-    Text = 'EditDebug'
   end
 end

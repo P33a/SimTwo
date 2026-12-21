@@ -113,7 +113,7 @@ begin
   ZSub := TSdpoZMQ.Create(FMain);
   ZSub.OnReceiveData := @ReadSocket;
 
-  bmp := TBGRABitmap.Create(320, 240, BGRAWhite);
+  bmp := TBGRABitmap.Create(640, 480, BGRAWhite);
 end;
 
 procedure TFMain.FormDestroy(Sender: TObject);

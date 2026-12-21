@@ -17,6 +17,11 @@ type
     Xi, Yi, Xo: double;
   end;
 
+  TRobot = record
+    X, Y, Theta: double;
+    vx, vy, w: double;
+  end;
+
 // Global Variables
 var
   irobot, NumRobots: integer;
@@ -41,6 +46,8 @@ var
   part_pos_z: double;
   Machines: array[0..NumMachines - 1] of TMachine;
   machine_pos_x, machine_pos_y: double;
+
+  Robot: TRobot;
 
 //Procedure, functions and Routines
 
@@ -162,7 +169,7 @@ procedure ManualControl(var RC: TRobotControls);
 var V, W: double;
     Vmax, Wmax: double;
 begin
-  Vmax := 255;
+  Vmax := 100;
   Wmax := 125;
 
   V := 0;
@@ -311,7 +318,7 @@ begin
 
   for i := 0 to 4 do begin
     sens_line[i] := round(63 * GetSensorVal(0, i));
-    SetRCValue(5 + i, 2, format('%d',[sens_line[i]]));
+    SetRCValue(5 + i, 2, format('%d',[16 * sens_line[i]]));
   end;
 
   touch_sensor := 0;
@@ -348,7 +355,20 @@ begin
   SetRCValue(5, 4, format('%d',[round(RobotControls.PWM1)]));
   SetRCValue(6, 4, format('%d',[round(RobotControls.PWM2)]));
 
-  SetRCValue(8, 4, format('%5.2f',[sqrt(sqr(GetRobotVx(0)) + sqr(GetRobotVy(0)))]));
+  robot.Vx := GetRobotVx(0);
+  robot.Vy := GetRobotVy(0);
+
+  SetRCValue(8, 4, format('%5.2f',[sqrt(sqr(robot.Vx) + sqr(robot.Vy))]));
+  SetRCValue(9, 4, format('%5.2f',[GetRobotW(0)]));
+
+  robot.X := GetRobotX(0);
+  robot.Y := GetRobotY(0);
+  robot.Theta := GetRobotTheta(0);
+
+  SetRCValue(12, 2, format('%5.2f',[robot.X]));
+  SetRCValue(13, 2, format('%5.2f',[robot.Y]));
+  SetRCValue(14, 2, format('%5.2f',[deg(robot.Theta)]));
+
 end;
 
 

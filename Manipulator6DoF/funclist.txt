@@ -117,6 +117,7 @@
  procedure StopSolidFire(R: LongInt; I: LongInt);
  procedure StartSolidFire(R: LongInt; I: LongInt);
  function GetSceneConstant(constantName: string; defaultValue: Double): Double;
+ procedure SetWorldGravity(gx: Double; gy: Double; gz: Double);
  procedure SetRobotPos(R: LongInt; x: Double; y: Double; z: Double; teta: Double);
  function GetRobotIndex(ID: string): LongInt;
  function GetRobotPos2D(R: LongInt): TState2D;
@@ -178,14 +179,17 @@
  procedure SetResultTrianglesColor(i: LongInt; colors: !OPENARRAYOFRECORD_TPOINT3D);
  procedure SetSolidSurfaceFriction(R: LongInt; i: LongInt; mu: Double; mu2: Double);
  procedure SetSolidForce(R: LongInt; i: LongInt; Fx: Double; Fy: Double; Fz: Double);
+ procedure SetSolidRelForceAtRelPos(R: LongInt; i: LongInt; Fx: Double; Fy: Double; Fz: Double; Px: Double; Py: Double; Pz: Double);
  function GetSolidSize(R: LongInt; i: LongInt): TPoint3D;
  procedure SetSolidSize(R: LongInt; i: LongInt; x: Double; y: Double; z: Double);
  function GetGlobalSensorIndex(ID: string): LongInt;
+ function GetGlobalSensorSampleCount(i: LongInt): LongInt;
  function GetGlobalSensorVal(i: LongInt): Double;
  function GetGlobalSensorValues(i: LongInt): Matrix;
  procedure SetGlobalSensorVin(i: LongInt; Vin: Byte);
  procedure SetSensorVin(R: LongInt; i: LongInt; Vin: Byte);
  function GetSensorIndex(R: LongInt; ID: string): LongInt;
+ function GetSensorSampleCount(R: LongInt; i: LongInt): LongInt;
  function GetSensorVal(R: LongInt; i: LongInt): Double;
  procedure SetSensorColor(R: LongInt; i: LongInt; Red: Byte; Green: Byte; Blue: Byte);
  function GetSensorValues(R: LongInt; i: LongInt): Matrix;
@@ -273,6 +277,7 @@
  function Deg(angle: Double): Double;
  function Rad(angle: Double): Double;
  function GetAxisIndex(R: LongInt; ID: string; i: LongInt): LongInt;
+ procedure SetAxisLinkActive(R: LongInt; i: LongInt; aEnable: Boolean);
  procedure LoadJointWayPoints(r: LongInt; JointPointsFileName: string);
  procedure SaveJointWayPoints(r: LongInt; JointPointsFileName: string);
  function CountJointWayPoints(R: LongInt; i: LongInt): LongInt;
@@ -304,6 +309,8 @@
  procedure ChartSeriesSetCount(ChartIndex: LongInt; SeriesCount: LongInt);
  function ChartSeriesCreate(ChartIndex: LongInt): LongInt;
  procedure ChartSeriesDeleteAll(ChartIndex: LongInt);
+ function StrToFloatDef(S: string; Default: Extended): Extended;
+ function FileExists(FileName: string): Boolean;
  function arcsin(x: Extended): Extended;
  function arccos(x: Extended): Extended;
  function tan(x: Extended): Extended;
@@ -339,6 +346,8 @@
  procedure WriteUDPData(ToIP: string; ToPort: LongInt; s: string);
  function ReadUDPPacket(): string;
  function GetUDPPacketCount(): LongInt;
+ procedure PubZMQData(s: string; multiPart: Boolean);
+ function ReadZMQData(): string;
  procedure SetRCValue(r: LongInt; c: LongInt; s: string);
  function GetRCValue(r: LongInt; c: LongInt): Double;
  function GetRCText(r: LongInt; c: LongInt): string;
@@ -378,3 +387,4 @@
  procedure setModbusCoil(bit_addr: LongInt; new_state: Boolean);
  procedure setModbusInput(bit_addr: LongInt; new_state: Boolean);
  function GetCameraPixel(X: LongInt; Y: LongInt): TRGBAColor;
+ procedure SaveCameraImageAsJPG(fname: string; quality: LongInt);

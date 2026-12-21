@@ -8,7 +8,7 @@ uses
   Windows, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, GLScene, GLObjects, {GLMisc,} GLCadencer, ODEImport,
   GLShadowPlane, GLVectorGeometry, GLGeomObjects, ExtCtrls, ComCtrls,
-  GLWindowsFont, keyboard, GLTexture, math, {GLSpaceText,} Remote,
+  GLWindowsFont, keyboard, GLTexture, math, {GLSpaceText,}
   GLShadowVolume, GLSkydome, GLGraph, OmniXML, OmniXMLUtils,  ODERobots,
   ProjConfig, GLHUDObjects, Menus, IniPropStorage, GLVectorFileObjects,
   GLFireFX, GlGraphics, OpenGL1x, SimpleParser, GLBitmapFont,
@@ -66,6 +66,7 @@ type
   TWorld_ODE = class
     //SampleCount: integer;
     Ode_dt, TimeFactor: double;
+    DecimationCount: integer;
     Ode_ERP, Ode_CFM: double;
     Ode_QuickStepIters: integer;
     OdeScene: TGLBaseSceneObject;
@@ -199,6 +200,7 @@ type
     procedure CreatePickJoint(Solid: TSolid; anchor_x, anchor_y, anchor_z: double);
     procedure MovePickJoint(anchor_x, anchor_y, anchor_z: double);
     procedure DestroyPickJoint;
+    procedure SetGravity(vgx, vgy, vgz: double);
     //function InsideGLPolygonsTaged(x, y: double; tags: TStrings): boolean;
   end;
 
@@ -210,6 +212,7 @@ type
 
   TFViewer = class(TForm)
     GLBitmapFont: TGLBitmapFont;
+    GLFreeForm1: TGLFreeForm;
     GLScene: TGLScene;
     GLCadencer: TGLCadencer;
     GLSceneViewer: TGLSceneViewer;
@@ -300,7 +303,6 @@ type
     t_delta, t_last, t_act: int64;
     KeyVals: TKeyVals;
     procedure UpdateCamPos(CMode: integer);
-    procedure FillRemote(r: integer);
     procedure UpdateGLScene;
     function GLSceneViewerPick(X, Y: Integer): TGLCustomSceneObject;
     procedure TestTexture;
@@ -328,8 +330,6 @@ function LoadXML(XMLFile: string; ErrorList: TStringList): IXMLDocument;
 var
   FViewer: TFViewer;
   WorldODE: TWorld_ODE;
-  RemControl: TRemControl;
-  RemState: TRemState;
 
 implementation
 
@@ -524,7 +524,6 @@ begin
 end;
 
 
-
 function CalcPID(var PID: TMotController; ref, ek: double): double;
 var {ek,} dek, mk: double;
 begin
@@ -532,13 +531,13 @@ begin
   if not PID.active then exit;
 
   //ek := ref - yk;
-  dek := (ek - PID.ek_1) / WorldODE.Ode_dt;
-  PID.Sek := PID.Sek + ek * WorldODE.Ode_dt;
+  dek := (ek - PID.ek_1) / PID.ControlPeriod;
+  PID.Sek := PID.Sek + ek * PID.ControlPeriod;
   mk := PID.Kp * ek + PID.Ki * PID.Sek + PID.Kd * dek + PID.Kf * ref;
 
   // Anti Windup
   if abs(mk) >= PID.y_sat then begin
-    PID.Sek := PID.Sek - ek * WorldODE.Ode_dt;
+    PID.Sek := PID.Sek - ek * PID.ControlPeriod;
     mk := max(-PID.y_sat, min(PID.y_sat, mk));
   end;
 
@@ -732,14 +731,18 @@ begin
     //Material.LibMaterialName := 'LibMaterialBumps';
     //Material.LibMaterialName := 'LibMaterialFeup';
   end;
-  (OdeScene as TGLShadowVolume).Occluders.AddCaster(Solid.GLObj);
+  //(OdeScene as TGLShadowVolume).Occluders.AddCaster(Solid.GLObj);
+  with (OdeScene as TGLShadowVolume).Occluders.AddCaster(Solid.GlObj) do begin
+    CastingMode := scmParentVisible;// scmAlways; //scmVisible;
+  end;
 
   //PositionSceneObject(Solid.GLObj, Solid.Geom);
   //if Solid.GLObj is TGLCylinder then Solid.GLObj.pitch(90);
 end;
 
 
-procedure TWorld_ODE.CreateSolidSphere(var Solid: TSolid; bmass, posX, posY, posZ, c_radius: double);
+procedure TWorld_ODE.CreateSolidSphere(var Solid: TSolid; bmass, posX, posY,
+  posZ: double; c_radius: double);
 var m: TdMass;
 begin
   Solid.kind := skDefault;
@@ -959,6 +962,7 @@ begin
   TGLCylinder(Obstacle.GLObj).slices := 64;
   //TGLCylinder(Obstacle.GLObj).Material.MaterialLibrary := FViewer.GLMaterialLibrary;
   PositionSceneObject(Obstacle.GLObj, Obstacle.Geom);
+  Obstacle.GLObj.pitch(90);
   (OdeScene as TGLShadowVolume).Occluders.AddCaster(Obstacle.GLObj);
 end;
 
@@ -1198,6 +1202,11 @@ begin
     PickJoint := nil;
     PickSolid := nil;
   end;
+end;
+
+procedure TWorld_ODE.SetGravity(vgx, vgy, vgz: double);
+begin
+  dWorldSetGravity(world, vgx, vgy, vgz);
 end;
 
 {
@@ -1529,6 +1538,7 @@ begin
         MeshObjects[i].Translate(delta);
       end;
     end;
+
     if newSolid.isPaintTarget then begin
       //disable original material (including textures)
       (newSolid.AltGLObj as TGLFreeForm).UseMeshMaterials := false;
@@ -1639,11 +1649,13 @@ begin
       end;
 
     end;
+
     PositionSceneObject(newSolid.AltGLObj, newSolid.Geom);
     temp_int := Length(newSolid.meshVertexs);
 
     if MeshCastsShadows and (MeshShadowFile = '') then
       (OdeScene as TGLShadowVolume).Occluders.AddCaster(newSolid.AltGLObj);
+
   end;
 
   // create shadow mesh file
@@ -1981,6 +1993,12 @@ begin
 
         LoadSolidMesh(newSolid, MeshFile, MeshShadowFile, MeshDelta, MeshScale, MeshCastsShadows);
 
+        if (ExtractFileExt(MeshFile) = '.stl') and (Assigned(newSolid.AltGLObj)) then begin
+          //newSolid.SetColor(colorR, colorG, colorB, transparency);
+          if transparency < 1 then newSolid.AltGLObj.Material.BlendingMode := bmTransparency;
+          newSolid.AltGLObj.Material.FrontProperties.Diffuse.SetColor(colorR, colorG, colorB, transparency);
+        end;
+
         if Surf.mu >= 0 then begin
           newSolid.ParSurface.mode := $FF;
           newSolid.ParSurface.mu := Surf.mu;
@@ -2282,7 +2300,7 @@ begin
               SetHingeLimits(newLink, LimitMin, LimitMax);
               if Friction.Fc > 0 then begin
                 dJointSetHingeParam(newLink.joint, dParamVel , 0);
-                dJointSetHingeParam(newLink.joint, 5, Friction.Fc);
+                dJointSetHingeParam(newLink.joint, dParamFMax, Friction.Fc);
               end;
             end;
 
@@ -2630,6 +2648,8 @@ var XML: IXMLDocument;
     CanvasWidth, CanvasHeigth: integer;
 
     Surf: TdSurfaceParameters; //TOD=: unify with solids
+    MatterProps: TMatterProperties;
+
 begin
   hasCanvas := false;
   CanvasWidth := 256; CanvasHeigth := 256;
@@ -2659,6 +2679,8 @@ begin
       //Surf.soft_erp := 0.2;
       Surf.bounce := 0; Surf.bounce_vel := 0;
 
+      MatterProps := [];
+
       while prop <> nil do begin
         SolidDefProcessXMLNode(SolidDef, prop, Parser);
         if prop.NodeName = 'color_rgb' then begin
@@ -2685,6 +2707,16 @@ begin
           CanvasWidth := round(GetNodeAttrRealParse(prop, 'width', CanvasWidth, Parser));
           CanvasHeigth := round(GetNodeAttrRealParse(prop, 'heigth', CanvasHeigth, Parser));
         end;
+        if prop.NodeName = 'metallic' then begin
+          MatterProps := MatterProps + [smMetallic];
+        end;
+        if prop.NodeName = 'ferromagnetic' then begin
+          MatterProps := MatterProps + [smFerromagnetic];
+        end;
+        if prop.NodeName = 'rfidtag' then begin
+          MatterProps := MatterProps + [smRFIDTag];
+        end;
+
         prop := prop.NextSibling;
       end;
       // Create and position the obstacle
@@ -2735,6 +2767,8 @@ begin
           CreateSphereObstacle(NewObstacle, radius, posX, posY, posZ);
         end;
 
+        NewObstacle.MatterProperties := MatterProps;
+
         if Surf.mu >= 0 then begin
           NewObstacle.ParSurface.mode := $FF;
           NewObstacle.ParSurface.mu := Surf.mu;
@@ -2758,7 +2792,9 @@ begin
         NewObstacle.SetTexture(TextureName, TextureScale); //'LibMaterialFeup'
       end;
       NewObstacle.SetColor(colorR, colorG, colorB, transparency);
+
       PositionSceneObject(NewObstacle.GLObj, NewObstacle.Geom);
+      if NewObstacle.GLObj is TGLCylinder then NewObstacle.GLObj.pitch(90);
     end;
 
     obstacle := obstacle.NextSibling;
@@ -2771,6 +2807,7 @@ procedure TWorld_ODE.LoadSensorsFromXML(Robot: TRobot; const root: IXMLNode; Par
 var sensor, prop: IXMLNode;
     IDValue: string;
     SLen, SInitialWidth, SFinalWidth, posX, posY, posZ, angX, angY, angZ: double;
+    dangX, dangY, dangZ: double;
     Noise: TSensorNoise;
     colorR, colorG, colorB: double;
     R: TdMatrix3;
@@ -2816,6 +2853,7 @@ begin
 
        (sensor.NodeName = 'pentip') or
        (sensor.NodeName = 'solenoid') or
+       (sensor.NodeName = 'beacon2d') or
        (sensor.NodeName = 'spraygun')then begin
       // default values
       IDValue := '';
@@ -2938,7 +2976,8 @@ begin
 
       else if sensor.NodeName = 'pentip' then newSensor.kind := skPenTip
       else if sensor.NodeName = 'solenoid' then newSensor.kind := skSolenoid
-      else if sensor.NodeName = 'spraygun' then newSensor.kind := skSprayGun;
+      else if sensor.NodeName = 'spraygun' then newSensor.kind := skSprayGun
+      else if sensor.NodeName = 'beacon2d' then newSensor.kind := skBeacon2D;
 
       //newSensor.Tags.Delimiter := ';';
       //newSensor.Tags.DelimitedText := stags;
@@ -2985,16 +3024,28 @@ begin
         end;
       end else if newSensor.kind in [skBeacon] then begin
         CreateSensorBody(newSensor, MotherGLObj, 0.1, 0.02, posX, posY, posZ);
+
       end else if newSensor.kind in [skFloorLine] then begin
         side := round(sqrt(NumRays));
         for col := 0 to side - 1 do begin
           for row := 0 to side - 1 do begin
             newRay := CreateOneRaySensor(MotherBody, newSensor, SLen); //TODO: beamangle
-            newRay.Place(posX + (row - (side - 1) /2) * SFinalWidth/2,
-                         posY + (col - (side - 1) /2) * SFinalWidth/2, posZ, angX, angY, AngZ, AbsoluteCoords);
+            newRay.Place(posX + (row - (side - 1)/2)/side * SFinalWidth,
+                         posY + (col - (side - 1)/2)/side * SFinalWidth, posZ, angX, angY, AngZ, AbsoluteCoords);
           end;
         end;
         CreateSensorBeamGLObj(newSensor, SLen, SInitialWidth, SFinalWidth);
+
+      end else if newSensor.kind in [skBeacon2D] then begin
+        for i := 0 to NumRays - 1 do begin
+          newRay := CreateOneRaySensor(MotherBody, newSensor, SLen);
+          dangX := 2 * Pi * Random();
+          //dangY := acos(1 - 2 * Random() * BeamAngle / 2);
+          dangY := Random() * BeamAngle / 2;
+          newRay.Place(posX, posY, posZ, angX + dangX, angY + dangY, AngZ);
+        end;
+        CreateSensorBeamGLObj(newSensor, SLen, SInitialWidth, SFinalWidth);
+
       end else if newSensor.kind in [skRanger2D] then begin
         newSensor.MaxDist := MaxDist;
         newSensor.MinDist := MinDist;
@@ -4239,6 +4290,7 @@ begin
   default_n_mu := 0.95;
   Ode_dt := 1/1000;
   TimeFactor := 1;
+  DecimationCount := 0;
   ODEEnable := False;
   PhysTime := 0;
 
@@ -4269,7 +4321,7 @@ begin
   //Create physic
   world := dWorldCreate();
 //  dWorldSetQuickStepNumIterations(world, 10);
-  Ode_QuickStepIters := 20;
+  Ode_QuickStepIters := 30;
   dWorldSetQuickStepNumIterations(world, Ode_QuickStepIters);
   space := dSimpleSpaceCreate(nil);
   //space := dHashSpaceCreate(nil);
@@ -4294,6 +4346,7 @@ begin
 
   //dWorldSetAngularDamping(world, 0);
   //dWorldSetLinearDamping(world, 0);
+  //dWorldSetDamping(world, 0, 0);
   //dWorldSetMaxAngularSpeed(world, Infinity);
 
   //if FileExists('ground.jpg') then begin
@@ -4334,7 +4387,7 @@ begin
 
 end;
 
-destructor TWorld_ODE.Destroy;
+destructor TWorld_ODE.destroy;
 begin
   //Destroy the physic
   dJointGroupDestroy(contactgroup);
@@ -4474,8 +4527,8 @@ var pick : TGLCustomSceneObject;
     t: double;
 begin
   if not (Button = mbLeft) then exit; // Ignore Right(PopUpMenu) and middle buttons
-  pick := GLSceneViewerPick(x, y);
-  if Assigned(pick) and not (ssCtrl in shift) and (Button = mbLeft) then begin
+  if (ssCtrl in shift) and (Button = mbLeft) then pick := GLSceneViewerPick(x, y);
+  if Assigned(pick) and (ssCtrl in shift) and (Button = mbLeft) then begin
     vs :=  GLSceneViewer.Buffer.ScreenToVector(x, GLSceneViewer.Buffer.ViewPort.Height - y);
     NormalizeVector(vs);
     CamPos := GLSceneViewer.Buffer.Camera.Position.AsVector;
@@ -4507,14 +4560,16 @@ end;
 procedure TFViewer.GLSceneViewerMouseMove(Sender: TObject;
   Shift: TShiftState; X, Y: Integer);
 begin
-  if [ssShift, ssleft, ssCtrl] <= shift then begin
+  if ssCtrl in shift then exit;
+
+  if [ssShift, ssleft] <= shift then begin
     //GLScene.CurrentGLCamera.MoveTargetInEyeSpace(0, -0.03*(mx-x), 0.03*(my-y));
     GLCamera.MoveTargetInEyeSpace(0, -0.03*(mx-x), 0.03*(my-y));
     //GLDummyTargetCam.Position := GLScene.CurrentGLCamera.TargetObject.Position;
     //UpdateCamPos(FParams.RGCamera.ItemIndex);
     my := y;
     mx := x;
-  end else if [ssleft, ssCtrl] <= shift then begin
+  end else if [ssleft] <= shift then begin
     //GLScene.CurrentGLCamera.MoveAroundTarget(my-y,mx-x);
     //GLDummyCamPos.Position := GLScene.CurrentGLCamera.Position;
     GLCamera.MoveAroundTarget(my-y,mx-x);
@@ -4625,7 +4680,7 @@ begin
         if Motor.JRotor > 0 then begin
           ev := Motor.w * Motor.Ki ;
         end else begin
-          ev := w / Motor.GearRatio * Motor.Ki ;
+          ev := Motor.Ki * w / Motor.GearRatio;
         end;
 
         if Motor.Li <> 0 then begin
@@ -4757,40 +4812,6 @@ begin
   end;
 end;
 
-procedure TFViewer.FillRemote(r: integer);
-var i: integer;
-  v1, v2: TdVector3;
-begin
-  if (r < 0) or (r >= WorldODE.Robots.Count) then exit;
-  with WorldODE.Robots[r], RemState do begin
-    id:=$5db0;
-    // Calculate robot position and orientation
-    if (MainBody <> nil) and
-       (MainBody.Body <> nil) then begin
-      v1 := dBodyGetPosition(MainBody.Body)^;
-      dBodyGetRelPointPos(MainBody.Body, 1,0,0, v2);
-      Robot.x := v1[0];
-      Robot.y := v1[1];
-      Robot.teta := atan2(v2[1]-v1[1], v2[0]-v1[0]);
-    end;
-
-    // Fill Remote Odometry
-    for i := 0 to min(MaxRemWheels, Wheels.Count) - 1 do begin
-      Robot.Odos[i] := Wheels[i].Axle.Axis[0].Odo.Value;
-    end;
-
-    // Fill remote IR sensors
-    for i:=0 to min(Sensors.Count, MaxRemIrSensors)-1 do begin
-      if Sensors[i].Measures[0].has_measure then begin
-        Robot.IRSensors[i] := Sensors[i].Measures[0].value;
-        if Robot.IRSensors[i] = 0 then Robot.IRSensors[i] := 1e6;
-      end else begin
-        Robot.IRSensors[i] := 0;
-      end;
-    end;
-
-  end;
-end;
 
 procedure TFViewer.UpdateGLScene;
 var r, j, i, k, l, n, zi, zj: integer;
@@ -5207,254 +5228,237 @@ begin
     t_last := t_act;
     QueryPerformanceCounter(t_act);
     if not FParams.CBFreeze.Checked then begin
-    // while WorldODE.physTime < newtime do begin
-    newFixedTime := WorldODE.physTime + GLCadencer.FixedDeltaTime * WorldODE.TimeFactor;
-    while WorldODE.physTime < newFixedTime do begin
-      if FParams.CBEndlessWorld.Checked then begin
-        RobotBound := 1; //TODO get it from the robot
-        for i := 0 to WorldODE.Robots.Count - 1 do begin
-          WorldODE.Robots[i].GetXYZTeta(rx, ry, rz, rteta);
-          arx := 0;
-          ary := 0;
-          if rx > WorldODE.MaxWorldX - RobotBound then arx := WorldODE.MinWorldX - WorldODE.MaxWorldX + 3 * RobotBound;
-          if rx < WorldODE.MinWorldX + RobotBound then arx := WorldODE.MaxWorldX - WorldODE.MinWorldX - 3 * RobotBound;
+      // while WorldODE.physTime < newtime do begin
+      newFixedTime := WorldODE.physTime + GLCadencer.FixedDeltaTime * WorldODE.TimeFactor;
+      while WorldODE.physTime < newFixedTime do begin
+        if FParams.CBEndlessWorld.Checked then begin
+          RobotBound := 1; //TODO get it from the robot
+          for i := 0 to WorldODE.Robots.Count - 1 do begin
+            WorldODE.Robots[i].GetXYZTeta(rx, ry, rz, rteta);
+            arx := 0;
+            ary := 0;
+            if rx > WorldODE.MaxWorldX - RobotBound then arx := WorldODE.MinWorldX - WorldODE.MaxWorldX + 3 * RobotBound;
+            if rx < WorldODE.MinWorldX + RobotBound then arx := WorldODE.MaxWorldX - WorldODE.MinWorldX - 3 * RobotBound;
 
-          if ry > WorldODE.MaxWorldY - RobotBound then ary := WorldODE.MinWorldY - WorldODE.MaxWorldY + 3 * RobotBound;
-          if ry < WorldODE.MinWorldY + RobotBound then ary := WorldODE.MaxWorldY - WorldODE.MinWorldY - 3 * RobotBound;
-          WorldODE.Robots[i].addXY(arx, ary);
+            if ry > WorldODE.MaxWorldY - RobotBound then ary := WorldODE.MinWorldY - WorldODE.MaxWorldY + 3 * RobotBound;
+            if ry < WorldODE.MinWorldY + RobotBound then ary := WorldODE.MaxWorldY - WorldODE.MinWorldY - 3 * RobotBound;
+            WorldODE.Robots[i].addXY(arx, ary);
+          end;
         end;
-      end;
-      // Higher level controller (subsampled)
-      WorldODE.SecondsCount := WorldODE.SecondsCount + WorldODE.Ode_dt;
-      if WorldODE.SecondsCount > WorldODE.DecPeriod then begin
-        WorldODE.SecondsCount := WorldODE.SecondsCount - WorldODE.DecPeriod;
+        // Higher level controller (subsampled)
+        WorldODE.SecondsCount := WorldODE.SecondsCount + WorldODE.Ode_dt;
+        if WorldODE.SecondsCount > WorldODE.DecPeriod then begin
+          WorldODE.SecondsCount := WorldODE.SecondsCount - WorldODE.DecPeriod;
 
-        //t_last := t_act;
-        //QueryPerformanceCounter(t_act);
+          //t_last := t_act;
+          //QueryPerformanceCounter(t_act);
 
-        // Before control block
+          // Before control block
+          for r := 0 to WorldODE.Robots.Count-1 do begin
+            with WorldODE.Robots[r] do begin
+
+              // Read Odometry
+              for i := 0 to Axes.Count-1 do begin
+                WorldODE.UpdateOdometry(Axes[i]);
+              end;
+
+              //for i := 0 to Sensors.Count - 1 do begin
+              //  Sensors[i].NoiseModel;
+              //end;
+
+              FParams.ShowRobotPosition(r);
+
+              // Default Control values are zero
+              //for i := 0 to Axes.Count-1 do begin
+              //  Axes[i].ref.volts := 0;
+              //  Axes[i].ref.w := 0;
+              //  Axes[i].ref.Torque := 0;
+              //end;
+
+            end;
+          end;
+
+          // Model Sensor Noise
+          //with WorldODE do begin
+          //  for i := 0 to Sensors.Count - 1 do begin
+          //    Sensors[i].NoiseModel;
+          //  end;
+          //end;
+          FParams.ShowGlobalState;
+
+          if Fparams.RGControlBlock.ItemIndex = 1 then begin  // Script controller
+            //FSheets.ActSheet.SGrid.BeginUpdate;
+            FEditor.RunOnce('timer'); // One call to the script, in the begining, for all robots
+            //FSheets.ActSheet.SGrid.EndUpdate(false);
+            if FEditor.SimTwoCloseRequested then begin
+              close;
+              exit;
+            end;
+          end;
+
+          for r := 0 to WorldODE.Robots.Count-1 do begin
+            with WorldODE.Robots[r] do begin
+
+              // Call the selected Decision System
+              if Fparams.RGControlBlock.ItemIndex = 0 then begin
+
+              end else if Fparams.RGControlBlock.ItemIndex = 2 then begin  // remote controller
+
+              end;
+
+              FChart.AddSample(r, WorldODE.physTime);
+            end;
+          end;
+          Fparams.ShowRobotState;
+        end;
+        // End of High level (and subsampled) control
+
+        //Use motors and frictions to calculate axis torques and forces
         for r := 0 to WorldODE.Robots.Count-1 do begin
-          with WorldODE.Robots[r] do begin
 
-            // Read Odometry
-            for i := 0 to Axes.Count-1 do begin
-              WorldODE.UpdateOdometry(Axes[i]);
+          //if WorldODE.Robots[r].ForceMoved then begin
+            //WorldODE.Robots[r].ForceMoved := false;
+            //GLCadencer.Mode := cmManual;
+            //continue;
+          //end;
+
+          // Motores no eixo das rodas e atritos
+          for i := 0 to WorldODE.Robots[r].Axes.Count-1 do begin
+            with WorldODE.Robots[r] do begin
+              //if not active then continue; //TODO
+              Axes[i].last_pos := Axes[i].cur_pos;
+              Axes[i].cur_pos := Axes[i].GetPos();
+              theta := Axes[i].cur_pos;
+              //w := Axes[i].GetSpeed(WorldODE.Ode_dt);
+              w := DiffAngle(Axes[i].cur_pos, Axes[i].last_pos) / WorldODE.Ode_dt;
+              Axes[i].filt_speed := w;
+              //if not Axes[i].Motor.active then continue; //TODO
+
+              Axes[i].TotalTorque := 0;
+              //AxisTorqueModel(Axes[i], Theta, Axes[i].filt_speed, Tq);
+              AxisTorqueModel(Axes[i], Theta, w, WorldODE.Ode_dt, Tq);
+
+              // Apply it to the axis
+              Axes[i].AddTorque(Tq);
+              // Apply Extra torque
+              Axes[i].AddTorque(Axes[i].ref.Torque);
             end;
-
-            //for i := 0 to Sensors.Count - 1 do begin
-            //  Sensors[i].NoiseModel;
-            //end;
-
-            // Fill RemState
-            if r = Fparams.LBRobots.ItemIndex then begin
-              //UDP.RemoteHost:=EditIP.text;
-              FillRemote(r);
-            end;
-
-            FParams.ShowRobotPosition(r);
-
-            // Default Control values are zero
-            for i := 0 to Axes.Count-1 do begin
-              Axes[i].ref.volts := 0;
-              Axes[i].ref.w := 0;
-              Axes[i].ref.Torque := 0;
-            end;
-
           end;
-        end;
 
-        // Model Sensor Noise
-        //with WorldODE do begin
-        //  for i := 0 to Sensors.Count - 1 do begin
-        //    Sensors[i].NoiseModel;
-        //  end;
-        //end;
-        FParams.ShowGlobalState;
+          // Robot Main Body extra Frictions
+          {if (WorldODE.Robots[r].MainBody <> nil) and
+             (WorldODE.Robots[r].MainBody.Body <> nil) then begin
+            // Robot Body Linear Friction
+            v2 := Vector3ScalarMul(WorldODE.Robots[r].MainBody.Body.lvel, -1e-2);
+            dBodyAddForce(WorldODE.Robots[r].MainBody.Body, v2[0], v2[1], v2[2]);
 
-        if Fparams.RGControlBlock.ItemIndex = 1 then begin  // Script controller
-          FEditor.RunOnce; // One call to the script, in the begining, for all robots
-          if FEditor.SimTwoCloseRequested then begin
-            close;
-            exit;
-          end;
-        end;
+            // Robot Body Angular Friction
+            v1 := Vector3ScalarMul(WorldODE.Robots[r].MainBody.Body.avel, -1e-2);
+            dBodyAddTorque(WorldODE.Robots[r].MainBody.Body, v1[0], v1[1], v1[2]);
+          end;}
 
-        for r := 0 to WorldODE.Robots.Count-1 do begin
-          with WorldODE.Robots[r] do begin
+          // Drag
+          for i:=0 to WorldODE.Robots[r].Solids.Count-1 do begin
+            with WorldODE.Robots[r].Solids[i] do begin
+              if Drag <> 0 then begin
+                 v1 := dBodyGetLinearVel(Body)^;
+                 v1 := Vector3SUB(v1, WorldODE.WindSpeed);
+                 dBodyVectorFromWorld(Body, v1[0], v1[1], v1[2], v2);
+                 // Air Drag
+                 v1[0] := -0.5 * WorldODE.AirDensity * v2[0] * abs(v2[0])* Ax * Drag;
+                 v1[1] := -0.5 * WorldODE.AirDensity * v2[1] * abs(v2[1])* Ay * Drag;
+                 v1[2] := -0.5 * WorldODE.AirDensity * v2[2] * abs(v2[2])* Az * Drag;
+                 dBodyAddRelForce(Body, v1[0], v1[1], v1[2]);
+                    //dBodyVectorToWorld(Body, v1[0], v1[1], v1[2], v2);
+                    //dBodyAddForce(Body, -v2[0], -v2[1], -v2[2]);
+                 v1 := dBodyGetAngularVel(Body)^;
+                 dBodyVectorFromWorld(Body, v1[0], v1[1], v1[2], v2);
+                 v1[0] := -0.5 * WorldODE.AirDensity * v2[0] * abs(v2[0])* Ax * RollDrag;
+                 v1[1] := -0.5 * WorldODE.AirDensity * v2[1] * abs(v2[1])* Ay * RollDrag;
+                 v1[2] := -0.5 * WorldODE.AirDensity * v2[2] * abs(v2[2])* Az * RollDrag;
 
-            // Call the selected Decision System
-            if Fparams.RGControlBlock.ItemIndex = 0 then begin
-              zeromemory(@KeyVals[0], sizeof(KeyVals));
-              ReadKeyVals(KeyVals);
-              if r = Fparams.LBRobots.ItemIndex then begin
-                for i := 0 to WorldODE.Robots[r].Wheels.Count-1 do begin
-                  Wheels[i].Axle.Axis[0].ref.volts := Keyvals[i] * Wheels[i].Axle.Axis[0].Motor.Vmax;
-                  Wheels[i].Axle.Axis[0].ref.w := Keyvals[i]*30; //TODO: angular speed constant
-                end;
+                 dBodyVectorToWorld(Body, v1[0], v1[1], v1[2], v2);
+                 v2[0] := max(-100,min(100,v2[0]));
+                 v2[1] := max(-100,min(100,v2[1]));
+                 v2[2] := max(-100,min(100,v2[2]));
+                 dBodyAddTorque(Body, v2[0], v2[1], v2[2]);
+                 ////dBodyAddRelTorque(Body, v1[0], v1[1], v1[2]);
               end;
-            end else if Fparams.RGControlBlock.ItemIndex = 2 then begin  // LAN controller
-              {TODO Fparams.UDPServer.SendBuffer(Fparams.EditRemoteIP.Text, 9801, RemState, sizeof(RemState));
-              // Test if A new position was requested
-              if RemControl.num = r+1 then begin
-                SetXYZTeta(RemControl.x, RemControl.y, RemControl.z, RemControl.teta);
+            end;
+          end;
+
+          // Buoyancy
+          dWorldGetGravity(WorldODE.world, v1);
+          for i:=0 to WorldODE.Robots[r].Solids.Count-1 do begin
+            with WorldODE.Robots[r].Solids[i] do begin
+              if BuoyantMass <> 0 then begin
+                 v2 := Vector3ScalarMul(v1, BuoyantMass);
+                 dBodyAddForceAtRelPos(Body, v2[0], v2[1], v2[2], BuoyanceCenter[0], BuoyanceCenter[1], BuoyanceCenter[2]);
               end;
-              // Copy Remote Control values to Wheel Structs
-              for i := 0 to Wheels.Count-1 do begin
-                Wheels[i].Axle.Axis[0].ref.volts := RemControl.u[i];
-                Wheels[i].Axle.Axis[0].ref.w := RemControl.Wref[i];
+            end;
+          end;
+
+          // Thrusters
+          for i:=0 to WorldODE.Robots[r].Solids.Count-1 do begin
+            with WorldODE.Robots[r].Solids[i] do begin
+              if kind = skPropeller then begin
+                 v1 := dBodyGetAngularVel(Body)^;
+                 ////dBodyVectorFromWorld(Body, v1[0], v1[1], v1[2], v2);
+                 ////dBodyAddRelForce(Body, 0.01*v2[0], 0, 0);
+                 dBodyAddForce(Body, Thrust * v1[0], Thrust * v1[1], Thrust * v1[2]);
               end;
-              // Default Remote Control values is zero
-              ZeroMemory(@RemControl,sizeof(RemControl));
-              }
             end;
-            //Sleep(1);
-
-
-            FChart.AddSample(r, WorldODE.physTime);
           end;
-        end;
-        Fparams.ShowRobotState;
-      end;
-      // End of High level (and subsampled) control
 
-      //Use motors and frictions to calculate axis torques and forces
-      for r := 0 to WorldODE.Robots.Count-1 do begin
-        //if WorldODE.Robots[r].ForceMoved then begin
-          //WorldODE.Robots[r].ForceMoved := false;
-          //GLCadencer.Mode := cmManual;
-          //continue;
-        //end;
+        end; //end robot loop
 
-        // Motores no eixo das rodas e atritos
-        for i := 0 to WorldODE.Robots[r].Axes.Count-1 do begin
-          with WorldODE.Robots[r] do begin
-            //if not active then continue; //TODO
-            theta := Axes[i].GetPos();
-            w := Axes[i].GetSpeed(WorldODE.Ode_dt);
-            //if not Axes[i].Motor.active then continue; //TODO
-
-            Axes[i].TotalTorque := 0;
-            //AxisTorqueModel(Axes[i], Theta, Axes[i].filt_speed, Tq);
-            AxisTorqueModel(Axes[i], Theta, w, WorldODE.Ode_dt, Tq);
-            // Apply it to the axis
-            Axes[i].AddTorque(Tq);
-            // Apply Extra torque
-            Axes[i].AddTorque(Axes[i].ref.Torque);
+        // Reset sensors measure
+        with WorldODE do begin
+          for i:=0 to Sensors.Count - 1 do begin
+            Sensors[i].PreProcess(WorldODE.Ode_dt);
           end;
         end;
 
-        // Robot Main Body extra Frictions
-        {if (WorldODE.Robots[r].MainBody <> nil) and
-           (WorldODE.Robots[r].MainBody.Body <> nil) then begin
-          // Robot Body Linear Friction
-          v2 := Vector3ScalarMul(WorldODE.Robots[r].MainBody.Body.lvel, -1e-2);
-          dBodyAddForce(WorldODE.Robots[r].MainBody.Body, v2[0], v2[1], v2[2]);
+        if WorldODE.PickSolid <> nil then with WorldODE do begin
+          if Focused then begin
+            if IsKeyDown('q') then begin
+              PickDist := PickDist * 1.001;
+            end else if IsKeyDown('a') then begin
+              PickDist := PickDist / 1.001;
+            end;
+          end;
+          Curpos:= ScreenToClient(Mouse.CursorPos);
+          vs :=  GLSceneViewer.Buffer.ScreenToVector(Curpos.X, GLSceneViewer.Buffer.ViewPort.Height - Curpos.y);
+          NormalizeVector(Vs);
+          scalevector(Vs, PickDist);
+          AddVector(Vs, GLSceneViewer.Buffer.Camera.Position.AsVector);
+          WorldODE.movePickJoint(vs.v[0], vs.v[1], vs.v[2]);
+          WorldODE.UpdatePickJoint;
+        end;
 
-          // Robot Body Angular Friction
-          v1 := Vector3ScalarMul(WorldODE.Robots[r].MainBody.Body.avel, -1e-2);
-          dBodyAddTorque(WorldODE.Robots[r].MainBody.Body, v1[0], v1[1], v1[2]);
-        end;}
+        // ODE in action Now!
+        QueryPerformanceCounter(t_i1);
+        WorldODE.WorldUpdate;
+        QueryPerformanceCounter(t_i2);
+        t_itot := t_itot + t_i2 - t_i1;
 
-        // Drag
-        for i:=0 to WorldODE.Robots[r].Solids.Count-1 do begin
-          with WorldODE.Robots[r].Solids[i] do begin
-            if Drag <> 0 then begin
-               v1 := dBodyGetLinearVel(Body)^;
-               v1 := Vector3SUB(v1, WorldODE.WindSpeed);
-               dBodyVectorFromWorld(Body, v1[0], v1[1], v1[2], v2);
-               // Air Drag
-               v1[0] := -0.5 * WorldODE.AirDensity * v2[0] * abs(v2[0])* Ax * Drag;
-               v1[1] := -0.5 * WorldODE.AirDensity * v2[1] * abs(v2[1])* Ay * Drag;
-               v1[2] := -0.5 * WorldODE.AirDensity * v2[2] * abs(v2[2])* Az * Drag;
-               dBodyAddRelForce(Body, v1[0], v1[1], v1[2]);
-                  //dBodyVectorToWorld(Body, v1[0], v1[1], v1[2], v2);
-                  //dBodyAddForce(Body, -v2[0], -v2[1], -v2[2]);
-               v1 := dBodyGetAngularVel(Body)^;
-               dBodyVectorFromWorld(Body, v1[0], v1[1], v1[2], v2);
-               v1[0] := -0.5 * WorldODE.AirDensity * v2[0] * abs(v2[0])* Ax * RollDrag;
-               v1[1] := -0.5 * WorldODE.AirDensity * v2[1] * abs(v2[1])* Ay * RollDrag;
-               v1[2] := -0.5 * WorldODE.AirDensity * v2[2] * abs(v2[2])* Az * RollDrag;
+        // Post Process Sensors
 
-               dBodyVectorToWorld(Body, v1[0], v1[1], v1[2], v2);
-               v2[0] := max(-100,min(100,v2[0]));
-               v2[1] := max(-100,min(100,v2[1]));
-               v2[2] := max(-100,min(100,v2[2]));
-               dBodyAddTorque(Body, v2[0], v2[1], v2[2]);
-               //dBodyAddRelTorque(Body, v1[0], v1[1], v1[2]);
+        for i := 0 to WorldODE.Sensors.Count - 1 do begin
+          with WorldODE.Sensors[i] do begin
+            PostProcess;
+            TimeFromLastMeasure := TimeFromLastMeasure + WorldODE.Ode_dt;
+            if TimeFromLastMeasure >= Period then begin
+              TimeFromLastMeasure := TimeFromLastMeasure - Period;
+              UpdateMeasures;
+              NoiseModel;
+              inc(SampleCount);
             end;
           end;
         end;
 
-        // Buoyancy
-        dWorldGetGravity(WorldODE.world, v1);
-        for i:=0 to WorldODE.Robots[r].Solids.Count-1 do begin
-          with WorldODE.Robots[r].Solids[i] do begin
-            if BuoyantMass <> 0 then begin
-               v2 := Vector3ScalarMul(v1, BuoyantMass);
-               dBodyAddForceAtRelPos(Body, v2[0], v2[1], v2[2], BuoyanceCenter[0], BuoyanceCenter[1], BuoyanceCenter[2]);
-            end;
-          end;
-        end;
-
-        // Thrusters
-        for i:=0 to WorldODE.Robots[r].Solids.Count-1 do begin
-          with WorldODE.Robots[r].Solids[i] do begin
-            if kind = skPropeller then begin
-               v1 := dBodyGetAngularVel(Body)^;
-               //dBodyVectorFromWorld(Body, v1[0], v1[1], v1[2], v2);
-               //dBodyAddRelForce(Body, 0.01*v2[0], 0, 0);
-               dBodyAddForce(Body, Thrust * v1[0], Thrust * v1[1], Thrust * v1[2]);
-            end;
-          end;
-        end;
-
-      end; //end robot loop
-
-      // Reset sensors measure
-      with WorldODE do begin
-        for i:=0 to Sensors.Count - 1 do begin
-          Sensors[i].PreProcess(WorldODE.Ode_dt);
-        end;
       end;
 
-      if WorldODE.PickSolid <> nil then with WorldODE do begin
-        if Focused then begin
-          if IsKeyDown('q') then begin
-            PickDist := PickDist * 1.001;
-          end else if IsKeyDown('a') then begin
-            PickDist := PickDist / 1.001;
-          end;
-        end;
-        Curpos:= ScreenToClient(Mouse.CursorPos);
-        vs :=  GLSceneViewer.Buffer.ScreenToVector(Curpos.X, GLSceneViewer.Buffer.ViewPort.Height - Curpos.y);
-        NormalizeVector(Vs);
-        scalevector(Vs, PickDist);
-        AddVector(Vs, GLSceneViewer.Buffer.Camera.Position.AsVector);
-        WorldODE.movePickJoint(vs.v[0], vs.v[1], vs.v[2]);
-        WorldODE.UpdatePickJoint;
-      end;
-
-      // ODE in action Now!
-      QueryPerformanceCounter(t_i1);
-      WorldODE.WorldUpdate;
-      QueryPerformanceCounter(t_i2);
-      t_itot := t_itot + t_i2 - t_i1;
-
-      // Post Process Sensors
-
-      for i := 0 to WorldODE.Sensors.Count - 1 do begin
-        with WorldODE.Sensors[i] do begin
-          PostProcess;
-          TimeFromLastMeasure := TimeFromLastMeasure + WorldODE.Ode_dt;
-          if TimeFromLastMeasure > Period then begin
-            TimeFromLastMeasure := TimeFromLastMeasure - Period;
-            UpdateMeasures;
-            NoiseModel;
-          end;
-        end;
-      end;
-
-    end;
     //End Physics Loop
     end;
 
@@ -5465,8 +5469,10 @@ begin
 
     //Update all GLscene Parts.
     //GLSceneViewer.buffer.shademodel := smSmooth;
-    UpdateGLScene;
-
+    //if WorldODE.DecimationCount mod 3 = 0 then begin
+      UpdateGLScene();
+    //end;
+    inc(WorldODE.DecimationCount);
     // Update Camera Position
     UpdateCamPos(FParams.RGCamera.ItemIndex);
 
@@ -5584,10 +5590,8 @@ begin
        end;
     3: begin
          GLCamera.TargetObject := GLDummyTargetCamRel;
-         with RemState do begin
-           GLCamera.Position.X := GLCamera.TargetObject.AbsolutePosition.v[0] - 3*cos(Robot.teta);
-           GLCamera.Position.Y := GLCamera.TargetObject.AbsolutePosition.v[1] - 3*sin(Robot.teta);
-         end;
+         //GLCamera.Position.X := GLCamera.TargetObject.AbsolutePosition.v[0] - 3*cos(Robot.teta);
+         //GLCamera.Position.Y := GLCamera.TargetObject.AbsolutePosition.v[1] - 3*sin(Robot.teta);
        end;
     4: begin
          GLCamera.TargetObject := GLDummyTargetCam;
@@ -5672,6 +5676,7 @@ procedure TFViewer.FormShow(Sender: TObject);
 var SL: TStringList;
     i, j, n: integer;
 begin
+  MakeFullyVisible();
   // Recover the forms z-order
   if FileExists('zorder.txt') then begin
     SL := TStringList.Create;

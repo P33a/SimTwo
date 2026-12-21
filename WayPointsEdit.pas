@@ -43,6 +43,7 @@ uses Params, Viewer, ODERobots;
 
 procedure TFWayPointsEdit.FormShow(Sender: TObject);
 begin
+  MakeFullyVisible();
   r := FParams.LBRobots.ItemIndex;
   if (r < 0) or (r >= WorldODE.Robots.Count) then exit;
 

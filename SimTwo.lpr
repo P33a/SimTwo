@@ -9,7 +9,6 @@ uses
   Params in 'Params.pas' {FParams},
   Editor in 'Editor.pas' {FEditor},
   FastChart in 'FastChart.pas' {FFastChart},
-  Remote in 'Remote.pas',
   ODERobots in 'ODERobots.pas',
   ODERobotsPublished in 'ODERobotsPublished.pas',
   uPSI_ODERobotsPublished in 'uPSI_ODERobotsPublished.pas',
@@ -32,12 +31,20 @@ uses
   modbusTCP in 'modbusTCP.pas',
   //sdposeriallaz,
   tachartlazaruspkg,
-  lnetvisual;
+  lnetvisual,
+  MMSystem;
 
 {$R *.res}
 
+var TimeCaps: TTimeCaps;
+    NeedToChangeTimerPrecsion: Boolean;
+
 begin
-  Application.Scaled := True;
+  // starts high precision timer
+  if timeGetDevCaps(@TimeCaps, SizeOf(TTimeCaps)) = TIMERR_NOERROR then
+    NeedToChangeTimerPrecsion := timeBeginPeriod(TimeCaps.wPeriodMin) = TIMERR_NOERROR;
+
+  Application.Scaled:=True;
   Application.Initialize;
   Application.CreateForm(TFViewer, FViewer);
   Application.CreateForm(TFParams, FParams);
@@ -49,4 +56,8 @@ begin
   Application.CreateForm(TFChooseScene, FChooseScene);
   Application.CreateForm(TFCameras, FCameras);
   Application.Run;
+
+  // stops high precision timer
+  if NeedToChangeTimerPrecsion then
+    timeEndPeriod(TimeCaps.wPeriodMin);
 end.

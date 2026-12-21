@@ -154,7 +154,9 @@ type
     TypeList: TStringList;
 
     procedure BuildRegFuncList(Sender: TPSScript);
+    procedure PubZMQData(s: string; multiPart: boolean);
     function ReadUDPData: string;
+    function ReadZMQData: string;
     procedure WriteUDPData(ToIP: string; ToPort: integer; s: string);
     procedure ProjectSave(FileName: string);
     function ProjectOpen(FileName: string): boolean;
@@ -165,6 +167,7 @@ type
   public
     ProgCyclesCount: integer;
     ProgTime: double;
+    Event: string;
     //ScriptState : TScriptState;     //ProgRunning: boolean;
     ScriptStartTime, ScriptLastTime, ScriptTotalRunTime: LongWord;
     ProgramStartTime, ScriptCyclesCount: LongWord;
@@ -174,7 +177,7 @@ type
     LocalInspectorLine: integer;
     SimTwoCloseRequested: boolean;
 
-    procedure RunOnce;
+    procedure RunOnce(EventName: string);
     function Compile: boolean;
     procedure UpdateStatusLine;
 
@@ -289,7 +292,7 @@ begin
   FixLineColInErrorLine(txt, LinCol, 0);
   if (LinCol.x<>-1) and (LinCol.y<>-1) then begin
     SynEditST.caretX:=LinCol.x;
-    SynEditST.caretY:=LinCol.y - SynMemoHeader.Lines.Count;
+    SynEditST.caretY:=LinCol.y - SynMemoHeader.Lines.Count - 1;
     //TODO SynEditST.UpdateCaret;
     SynEditST.setfocus;
   end;
@@ -309,7 +312,7 @@ begin
 end;
 
 
-procedure TFEditor.RunOnce;
+procedure TFEditor.RunOnce(EventName: string);
 var i64_start, i64_end, i64_freq: int64;
     //Saved8087CW: Word;
     i: integer;
@@ -318,6 +321,7 @@ var i64_start, i64_end, i64_freq: int64;
     FPUExceptionMask: TFPUExceptionMask;
 begin
   if PSScript.Exec.Status <> isLoaded then exit;
+  Event := EventName;
 
   ScriptCyclesCount:=0;
   queryperformancecounter(i64_start);
@@ -328,6 +332,8 @@ begin
 
   FPUExceptionMask := GetExceptionMask;
   SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision]);
+  //SetExceptionMask([exPrecision]);
+  SetExceptionMask([exInvalidOp, exDenormalized, exOverflow, exUnderflow, exPrecision]);
 
   ProgTime := ProgCyclesCount * WorldODE.Ode_dt;
   LocalInspector := false;
@@ -535,7 +541,7 @@ end;
 procedure TFEditor.MenuAboutClick(Sender: TObject);
 begin
   ShowMessage(SimTwoVersion + crlf + crlf+
-              'Copyright (C) 2008-2009 Paulo Costa' + crlf + crlf+
+              'Copyright (C) 2008-2024 Paulo Costa' + crlf + crlf+
               'Special thanks to:' + crlf+
               'José Luís Lima, José Alexandre Gonçalves,' + crlf+
               'Paulo Malheiros, Paulo Marques,' + crlf+
@@ -936,10 +942,24 @@ begin
 end;
 
 
+//function StrToFloatDef(const S: string; const Default: double): double;
+//begin
+//  Result := StrToFloatDef(S, Default);
+//end;
+
+function FileExists(FileName: String): Boolean;
+begin
+  result := SysUtils.FileExists(FileName, true);
+end;
+
 procedure TFEditor.PSScript_Compile(Sender: TPSScript);
 var i: integer;
     s: string;
 begin
+  Sender.AddFunction(@StrToFloatDef, 'function StrToFloatDef(const S: string; const Default: Extended): Extended');
+
+  Sender.AddFunction(@FileExists, 'function FileExists(FileName: String):Boolean');
+
   Sender.AddFunction(@arcsin, 'function arcsin(x: Extended): Extended');
   Sender.AddFunction(@arccos, 'function arccos(x: Extended): Extended');
   Sender.AddFunction(@tan, 'function tan(x: Extended): Extended');
@@ -985,6 +1005,9 @@ begin
 
   Sender.AddMethod(Self, @TFEditor.ReadUDPPacket, 'function ReadUDPPacket: string;');
   Sender.AddMethod(Self, @TFEditor.GetUDPPacketCount, 'function GetUDPPacketCount: integer;');
+
+  Sender.AddMethod(Self, @TFEditor.PubZMQData, 'procedure PubZMQData(s: string; multiPart: boolean);');
+  Sender.AddMethod(Self, @TFEditor.ReadZMQData, 'function ReadZMQData: string;');
 
   Sender.AddFunction(@SetRCValue, 'procedure SetRCValue(r, c: integer; s: string);');
   Sender.AddFunction(@GetRCValue, 'function GetRCValue(r, c: integer): double;');
@@ -1045,11 +1068,14 @@ begin
 
   Sender.comp.AddTypeS('TGLPixel32', 'record r, g, b, a: byte; end;').ExportName := true;
   Sender.AddFunction(@GetCameraPixel, 'function GetCameraPixel(X, Y: integer): TRGBAColor;');
+  Sender.AddFunction(@SaveCameraImageAsJPG, 'procedure SaveCameraImageAsJPG(fname: string; quality: integer);');
+
 
   Sender.AddRegisteredPTRVariable('Time', 'Double');
   Sender.AddRegisteredPTRVariable('UDPDataRead', 'TMemoryStream');
   Sender.AddRegisteredPTRVariable('HUDStrings', 'TStringList');
   Sender.AddRegisteredPTRVariable('CamBitmap', 'TBitmap');
+  Sender.AddRegisteredPTRVariable('Event', 'String');
 
   Sender.AddRegisteredPTRVariable('RandSeed', 'LongInt');
 
@@ -1119,6 +1145,7 @@ begin
   PSScript.SetPointerToData('HUDStrings', @(FViewer.HUDStrings), PSScript.FindNamedType('TStringList'));
   PSScript.SetPointerToData('RandSeed', @RandSeed, PSScript.FindBaseType(btS32));
   PSScript.SetPointerToData('CamBitmap', @(FCameras.Bmp32), PSScript.FindNamedType('TBitmap'));
+  PSScript.SetPointerToData('Event', @(Event), PSScript.FindBaseType(btString));
 
 //  PSScript.SetPointerToData('ScannerAngle', @(RemState.Robot.ScannerAngle), PSScript.FindBaseType(btDouble));
 
@@ -1340,8 +1367,8 @@ begin
   LBVariables.Clear;
 end;
 
-procedure TFEditor.SynEditSTSpecialLineColors(Sender: TObject;
-  Line: Integer; var Special: Boolean; var FG, BG: TColor);
+procedure TFEditor.SynEditSTSpecialLineColors(Sender: TObject; Line: integer;
+  var Special: boolean; var FG, BG: TColor);
 begin
   if (Line = LocalInspectorLine) and (FParams.RGControlBlock.ItemIndex = 1) then begin
     Special := True;
@@ -1354,6 +1381,7 @@ procedure TFEditor.FormShow(Sender: TObject);
 var //i: integer;
     s: string;
 begin
+  MakeFullyVisible();
   s := IniPropStorage.ReadString('LastProjectName','');
   if not ProjectOpen(s) then begin
     Project.FileName := 'Untitled';
@@ -1377,7 +1405,7 @@ begin
   SynCompletionProposal.ItemList.EndUpdate;}
 end;
 
-procedure TFEditor.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+procedure TFEditor.FormCloseQuery(Sender: TObject; var CanClose: boolean);
 begin
   if SynEditST.Modified then begin
     if MessageDlg('Program was changed.'+crlf+
@@ -1461,6 +1489,24 @@ end;
 function TFEditor.GetUDPPacketCount: integer;
 begin
   result := FParams.UDPGenPackets.Count;
+end;
+
+
+procedure TFEditor.PubZMQData(s: string; multiPart: boolean);
+begin
+  if not FParams.ZPub.Active then exit;
+  FParams.ZPub.WriteData(s, multiPart);
+end;
+
+function TFEditor.ReadZMQData: string;
+begin
+  result := '';
+  with FParams do begin
+    if ZMQPackets.Count > 0 then begin
+      result := ZMQPackets.Text;
+      ZMQPackets.Clear;
+    end;
+  end;
 end;
 
 procedure TFEditor.FormDestroy(Sender: TObject);

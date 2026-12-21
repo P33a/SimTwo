@@ -172,6 +172,7 @@ end;
 procedure TFChart.FormShow(Sender: TObject);
 var fname: string;
 begin
+  MakeFullyVisible();
   MaxPoints := strtointdef(EditMaxPoints.Text, 400);
   fname := ChangeFileExt(IniPropStorage.IniFileName,'.LogSeries.txt');
   if fileexists(fname) then

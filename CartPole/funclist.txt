@@ -137,6 +137,10 @@
  function GetSolidLinearVelMat(R: LongInt; i: LongInt): Matrix;
  function GetSolidRotMat(R: LongInt; i: LongInt): Matrix;
  function GetSolidAgularVelMat(R: LongInt; i: LongInt): Matrix;
+ function GetSolidTag(R: LongInt; i: LongInt): string;
+ procedure SetSolidTag(R: LongInt; i: LongInt; newTag: string);
+ function GetShellTag(R: LongInt; i: LongInt): string;
+ procedure SetShellTag(R: LongInt; i: LongInt; newTag: string);
  function GetRobotX(R: LongInt): Double;
  function GetRobotY(R: LongInt): Double;
  function GetRobotTheta(R: LongInt): Double;
@@ -153,12 +157,15 @@
  function GetSolidColor(R: LongInt; i: LongInt): TRGBAColor;
  procedure SetSolidColor(R: LongInt; I: LongInt; Red: Byte; Green: Byte; Blue: Byte);
  function GetSolidCanvas(R: LongInt; i: LongInt): TCanvas;
+ function GetObstacleCanvas(i: LongInt): TCanvas;
  procedure SolidCanvasClear(R: LongInt; i: LongInt);
+ function GetPaintGunMinDist(i: LongInt): Double;
  function GetPaintTargetExtents(i: LongInt): TExtents;
  procedure ResetPaintTargetPaint(i: LongInt);
  procedure SetPaintTargetPaintMode(i: LongInt; paintMode: TPaintVisuals);
  procedure SetSprayGunOn(i: LongInt);
  procedure SetSprayGunOff(i: LongInt);
+ function CalculateSprayThicknessHistogram(i: LongInt; numberOfBins: LongInt): THistogram;
  function CalculateAvgSprayThickness(i: LongInt): Double;
  function CalculateSDSprayThickness(i: LongInt): Double;
  function CalculatePosAvgSprayThickness(i: LongInt): Double;
@@ -205,6 +212,8 @@
  procedure SetThingSurfaceMu(T: LongInt; mu: Double; mu2: Double);
  function GetThingSpeed(T: LongInt): TPoint3D;
  procedure SetThingSpeed(T: LongInt; vx: Double; vy: Double; vz: Double);
+ procedure SetThingLinearVel(T: LongInt; x: Double; y: Double; z: Double);
+ procedure SetThingAngularVel(T: LongInt; x: Double; y: Double; z: Double);
  function GetThingAngularVel(T: LongInt): TPoint3D;
  procedure ClearThings();
  function GetShellPos(R: LongInt; i: LongInt): TPoint3D;
@@ -218,6 +227,7 @@
  function GetObstacleRotMat(T: LongInt): Matrix;
  procedure SetObstacleRotationMat(T: LongInt; Rot: Matrix);
  function AddOBstacleBox(ID: string; posx: Double; posY: Double; posZ: Double; sizeX: Double; sizeY: Double; sizeZ: Double; rgb24: LongInt): LongInt;
+ function DeleteObstacle(ID: string): LongInt;
  procedure ClearObstacles();
  function GetAxisOdo(R: LongInt; i: LongInt): LongInt;
  function GetAxisState(R: LongInt; i: LongInt): TAxisState;
@@ -306,6 +316,8 @@
  function Sqr(X: Double): Double;
  function Exp(X: Double): Double;
  function Ln(X: Double): Double;
+ function FloatAsInteger(X: Single): LongInt;
+ function IntegerAsFloat(X: LongInt): Single;
  function DiffAngle(a1: Double; a2: Double): Double;
  function Dist(x: Double; y: Double): Double;
  function Sign(a: Double): Double;
@@ -365,3 +377,5 @@
  function getModbusInput(bit_addr: LongInt): Boolean;
  procedure setModbusCoil(bit_addr: LongInt; new_state: Boolean);
  procedure setModbusInput(bit_addr: LongInt; new_state: Boolean);
+ function GetCameraPixel(X: LongInt; Y: LongInt): TRGBAColor;
+ procedure SaveCameraImageAsJPG(fname: string; quality: LongInt);

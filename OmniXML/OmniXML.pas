@@ -1195,8 +1195,8 @@ function ExpandEol(const Value: XmlString): XmlString;
 implementation
 
 uses
-  OmniXML_LookupTables, OmniXMLXPath
-  {$IFDEF FPC}, lazutf8classes{$ENDIF};
+  OmniXML_LookupTables, OmniXMLXPath;
+  //{$IFDEF FPC}, lazutf8classes{$ENDIF};
 
 const
   OUTPUT_INDENT = 2;
@@ -1209,7 +1209,8 @@ type
   TCharacterReferences = array[1..101] of TCharRef;
 
   {$IFDEF FPC}
-  TXmlFileStream = TFileStreamUTF8;
+  //TXmlFileStream = TFileStreamUTF8;
+  TXmlFileStream = TFileStream;
   {$ELSE}
   TXmlFileStream = TFileStream;
   {$ENDIF}

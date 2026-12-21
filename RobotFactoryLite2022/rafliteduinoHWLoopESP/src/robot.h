@@ -30,6 +30,7 @@
 #define ROBOT_H
 
 #include <Arduino.h>
+#include <math.h>
 #include "IRLine.h"
 #include "PID.h"
 
@@ -42,6 +43,7 @@ class robot_t {
   public:
   int enc1, enc2;
   int Senc1, Senc2;
+  float w1e, w2e;
   float v1e, v2e;
   float ve, we;
   float ds, dtheta;
@@ -58,17 +60,20 @@ class robot_t {
   byte solenoid_state;  
   byte TouchSwitch, LastTouchSwitch;
 
-  float r1, r2, b;
+  float r1, r2;
   float pulses_to_meters;
   float wheel_dist;
   
+  float w1ref, w2ref;
   float v1ref, v2ref;
+  float u1, u2;
   int PWM_1, PWM_2;
   int PWM_1_req, PWM_2_req;
   control_mode_t control_mode;
   int T1, T2;
 
   PID_t PID1, PID2;
+  float battery_voltage;
   
   robot_t();
   void setState(byte new_state);
@@ -81,13 +86,8 @@ class robot_t {
   void followLine(IRLine_t& IRLine, float Vnom, float K);  
 
   void accelerationLimit(void);
-  void VWToPWM(void);
+  void VWToMotorsVoltage(void);
 };
-
-
-
-
-
 
 
 #endif // ROBOT_H

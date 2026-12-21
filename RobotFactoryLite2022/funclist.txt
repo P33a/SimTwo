@@ -378,3 +378,4 @@
  procedure setModbusCoil(bit_addr: LongInt; new_state: Boolean);
  procedure setModbusInput(bit_addr: LongInt; new_state: Boolean);
  function GetCameraPixel(X: LongInt; Y: LongInt): TRGBAColor;
+ procedure SaveCameraImageAsJPG(fname: string; quality: LongInt);

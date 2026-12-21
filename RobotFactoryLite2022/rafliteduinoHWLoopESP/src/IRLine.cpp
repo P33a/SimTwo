@@ -31,7 +31,7 @@
 
 IRLine_t::IRLine_t()
 {
-  IR_WaterLevel = 100;
+  IR_WaterLevel = 0;
   IR_tresh = 512;
   cross_tresh = 3;
 }
@@ -59,7 +59,7 @@ void IRLine_t::calcIRLineEdgeLeft(void)
     total = total + v;
 
     if (!found && last_v < IR_tresh && v > IR_tresh) {
-      pos_left = -8 + 16.0 * (c - 2) + 16.0 * (IR_tresh - last_v) / (v - last_v);
+      pos_left = -4 + 16.0 * (c - 2) + 16.0 * (IR_tresh - last_v) / (v - last_v);
       found = 1;
     }
     last_v = v;
@@ -84,7 +84,7 @@ void IRLine_t::calcIRLineEdgeRight(void)
     total = total + v;
 
     if (!found && last_v < IR_tresh && v > IR_tresh) {
-      pos_right = -(-8 + 16.0 * (c - 2) + 16.0 * (IR_tresh - last_v) / (v - last_v));
+      pos_right = -(-4 + 16.0 * (c - 2) + 16.0 * (IR_tresh - last_v) / (v - last_v));
       found = 1;
     }
     last_v = v;
@@ -97,19 +97,20 @@ void IRLine_t::calcIRLineEdgeRight(void)
 
 void IRLine_t::calcCrosses(void)
 {
-  //float blacks = 0;
   blacks = 0;
   
-  if (IR_max == 0) {
+  if (IR_max <= IR_tresh) {
     cross_count = 0;
+    last_cross_count = 0;
     return;
   }
   
   last_cross_count = cross_count;
   
   blacks = total / IR_max;
-  if (blacks > 2.5) {
+  if (blacks > 2.8) {
     cross_count++;  
+    if (cross_count > 32) cross_count = 32;
     if (last_cross_count < cross_tresh && cross_count >= cross_tresh) {
       crosses++;  
     }

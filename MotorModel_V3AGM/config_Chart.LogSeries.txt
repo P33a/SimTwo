@@ -1,2 +1,1 @@
-Motor.Axes.InertialBoard.Pos.
-Motor.Axes.InertialBoard.Speed.
+Motor.Axes.InertialBoard.Motor Speed.

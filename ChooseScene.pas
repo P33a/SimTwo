@@ -6,7 +6,7 @@ interface
 
 uses
   SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, ExtCtrls, IniPropStorage;
+  Dialogs, StdCtrls, ExtCtrls, IniPropStorage, math;
 
 type
 
@@ -36,7 +36,7 @@ var
 
 implementation
 
-uses ProjConfig;
+uses ProjConfig, Viewer;
 
 {$R *.lfm}
 
@@ -45,6 +45,7 @@ var i: integer;
     sr: TSearchRec;
     FileAttrs: Integer;
 begin
+  MakeFullyVisible();
   LBScenes.Clear;
 
   FileAttrs := faDirectory;

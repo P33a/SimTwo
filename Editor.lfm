@@ -4,7 +4,7 @@ object FEditor: TFEditor
   Top = 433
   Width = 775
   Caption = 'Editor'
-  ClientHeight = 502
+  ClientHeight = 522
   ClientWidth = 775
   Color = clBtnFace
   Font.Color = clWindowText
@@ -17,10 +17,10 @@ object FEditor: TFEditor
   OnShow = FormShow
   PopupMenu = PopupMenuOutput
   SessionProperties = 'Height;Left;SynEditST.Font;Top;Width;PageControlBottom.ActivePage'
-  LCLVersion = '2.1.0.0'
+  LCLVersion = '3.2.0.0'
   object PageControl: TPageControl
     Left = 0
-    Height = 472
+    Height = 492
     Top = 0
     Width = 773
     ActivePage = TabControl
@@ -29,7 +29,7 @@ object FEditor: TFEditor
     TabOrder = 0
     object TabProject: TTabSheet
       Caption = 'Project'
-      ClientHeight = 446
+      ClientHeight = 466
       ClientWidth = 765
       object Label3: TLabel
         Left = 4
@@ -40,10 +40,10 @@ object FEditor: TFEditor
         ParentColor = False
       end
       object CBSaveOnRun: TCheckBox
-        Left = 678
-        Height = 19
+        Left = 680
+        Height = 17
         Top = 4
-        Width = 83
+        Width = 81
         Anchors = [akTop, akRight]
         Caption = 'Save On Run'
         Checked = True
@@ -52,7 +52,7 @@ object FEditor: TFEditor
       end
       object MemoDescription: TMemo
         Left = 0
-        Height = 440
+        Height = 460
         Top = 24
         Width = 765
         Anchors = [akTop, akLeft, akRight, akBottom]
@@ -61,14 +61,14 @@ object FEditor: TFEditor
     end
     object TabControl: TTabSheet
       Caption = 'Control'
-      ClientHeight = 446
+      ClientHeight = 466
       ClientWidth = 765
       ImageIndex = 1
       object Splitter: TSplitter
         Cursor = crVSplit
         Left = 0
         Height = 6
-        Top = 332
+        Top = 352
         Width = 765
         Align = alBottom
         MinSize = 25
@@ -77,7 +77,7 @@ object FEditor: TFEditor
       end
       inline SynEditST: TSynEdit
         Left = 0
-        Height = 332
+        Height = 352
         Top = 0
         Width = 765
         Align = alClient
@@ -537,7 +537,7 @@ object FEditor: TFEditor
           'end;'
           ''
         )
-        Options = [eoAutoIndent, eoBracketHighlight, eoGroupUndo, eoKeepCaretX, eoScrollByOneLess, eoScrollPastEol, eoShowScrollHint, eoTabIndent, eoTabsToSpaces, eoTrimTrailingSpaces, eoDragDropEditing]
+        Options = [eoAutoIndent, eoBracketHighlight, eoGroupUndo, eoKeepCaretX, eoScrollByOneLess, eoScrollPastEol, eoTabIndent, eoTabsToSpaces, eoTrimTrailingSpaces, eoDragDropEditing]
         MouseOptions = [emDragDropEditing]
         VisibleSpecialChars = [vscSpace, vscTabAtLast]
         ScrollBars = ssVertical
@@ -601,7 +601,7 @@ object FEditor: TFEditor
       object PageControlBottom: TPageControl
         Left = 0
         Height = 108
-        Top = 338
+        Top = 358
         Width = 765
         ActivePage = TabOutput
         Align = alBottom
@@ -636,37 +636,37 @@ object FEditor: TFEditor
             Width = 748
             Anchors = [akTop, akLeft, akRight, akBottom]
             ItemHeight = 0
-            OnDblClick = LBErrorsDblClick
             TabOrder = 0
+            OnDblClick = LBErrorsDblClick
           end
         end
         object TabVariables: TTabSheet
           Caption = 'Variables'
           ClientHeight = 82
-          ClientWidth = 753
+          ClientWidth = 757
           ImageIndex = 2
           object LBVariables: TListBox
             Left = 0
             Height = 80
             Top = 0
-            Width = 753
+            Width = 757
             Anchors = [akTop, akLeft, akRight, akBottom]
             ItemHeight = 0
-            OnDblClick = LBErrorsDblClick
             TabOrder = 0
+            OnDblClick = LBErrorsDblClick
           end
         end
       end
     end
     object TabPascal: TTabSheet
       Caption = 'Pascal'
-      ClientHeight = 446
+      ClientHeight = 466
       ClientWidth = 765
       ImageIndex = 2
       TabVisible = False
       inline SynEditPascal: TSynEdit
         Left = 0
-        Height = 302
+        Height = 322
         Top = 96
         Width = 748
         Anchors = [akTop, akLeft, akRight, akBottom]
@@ -818,7 +818,7 @@ object FEditor: TFEditor
   object StatusBar: TStatusBar
     Left = 0
     Height = 23
-    Top = 479
+    Top = 499
     Width = 775
     Panels = <    
       item
@@ -854,6 +854,7 @@ object FEditor: TFEditor
     CompilerMode = pcmDelphi
     NestedComments = False
     TypeHelpers = True
+    StringMultilineMode = []
     Left = 192
     Top = 36
   end
@@ -1113,7 +1114,7 @@ object FEditor: TFEditor
     EnableForms = True
     EnableMenus = True
     Left = 256
-    Top = 96
+    Top = 196
   end
   object PSImport_Controls: TPSImport_Controls
     EnableStreams = True
@@ -1126,7 +1127,7 @@ object FEditor: TFEditor
     EnableExtCtrls = True
     EnableButtons = True
     Left = 256
-    Top = 152
+    Top = 256
   end
   object PopupMenuOutput: TPopupMenu
     Left = 180

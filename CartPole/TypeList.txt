@@ -7,6 +7,7 @@
 !OPENARRAYOFVARIANT
 ___Pointer
 AnsiString
+AnyMethod
 AnyString
 Boolean
 Byte
@@ -39,8 +40,6 @@ SmallInt
 string
 TAlign
 TAlignment
-TAnchorKind
-TAnchors
 TApplication
 TAxisPoint
 TAxisState
@@ -119,6 +118,7 @@ TFormBorderStyle
 TFormStyle
 TFrictionDef
 TGetStrProc
+TGLPixel32
 TGraphic
 TGraphicControl
 TGraphicsObject
@@ -128,6 +128,7 @@ THandleStream
 THeader
 THelpContext
 THelpEvent
+THistogram
 TIdleEvent
 TIFException
 TImage

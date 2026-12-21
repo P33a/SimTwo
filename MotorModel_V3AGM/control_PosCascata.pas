@@ -30,7 +30,7 @@ begin
     s.free;
   end;
 
-  if count >= 1500 then exit;
+  if count >= 3000 then exit;
   Vm := count / 1000.0;
   w :=  GetAxisSpeed(iRobot, iAxis);
   ChartSeriesAddXY(0, 0, Vm, w)

@@ -15,7 +15,7 @@
   <solids>
     <cuboid>
       <ID value='part_body'/>
-      <mass value='0.2'/>
+      <mass value='0.1'/>
       <size x='part_width' y='part_depth' z='part_height'/>
       <pos x='0' y='0' z='leg_height + part_height/2'/>
       <rot_deg x='0' y='0' z='0'/>

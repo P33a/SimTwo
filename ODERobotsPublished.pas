@@ -119,6 +119,7 @@ procedure StopSolidFire(R, I: integer);
 procedure StartSolidFire(R, I: integer);
 
 function GetSceneConstant(constantName: string; defaultValue: double): double;
+procedure SetWorldGravity(gx, gy, gz: double);
 
 procedure SetRobotPos(R: integer; x, y, z, teta: double);
 
@@ -204,16 +205,19 @@ procedure SetResultTrianglesColor(i: integer; colors: array of TPoint3D);
 procedure SetSolidSurfaceFriction(R, i: integer; mu, mu2: double);
 
 procedure SetSolidForce(R, i: integer; Fx, Fy, Fz: double);
+procedure SetSolidRelForceAtRelPos(R, i: integer; Fx, Fy, Fz, Px, Py, Pz: double);
 function GetSolidSize(R, i: integer): TPoint3D;
 procedure SetSolidSize(R, i: integer; x, y, z: double);
 
 function GetGlobalSensorIndex(ID: string): integer;
+function GetGlobalSensorSampleCount(i: integer): integer;
 function GetGlobalSensorVal(i: integer): double;
 function GetGlobalSensorValues(i: integer): Matrix;
 procedure SetGlobalSensorVin(i: integer; Vin: byte);
 procedure SetSensorVin(R, i: integer; Vin: byte);
 
 function GetSensorIndex(R: integer;ID: string): integer;
+function GetSensorSampleCount(R, i: integer): integer;
 function GetSensorVal(R, i: integer): double;
 procedure SetSensorColor(R, i: integer; Red, Green, Blue: byte);
 function GetSensorValues(R, i: integer): Matrix;
@@ -342,6 +346,7 @@ function Deg(angle: double): double;
 function Rad(angle: double): double;
 
 function GetAxisIndex(R: integer; ID: string; i: integer): integer;
+procedure SetAxisLinkActive(R, i: integer; aEnable: boolean);
 
 procedure LoadJointWayPoints(r: integer; JointPointsFileName: string);
 procedure SaveJointWayPoints(r: integer; JointPointsFileName: string);
@@ -547,6 +552,11 @@ begin
   end;
 end;
 
+
+procedure SetWorldGravity(gx, gy, gz: double);
+begin
+  WorldODE.SetGravity(gx, gy, gz);
+end;
 
 function GetRobotIndex(ID: string): integer;
 begin
@@ -1076,6 +1086,11 @@ begin
   result := WorldODE.Sensors.IndexFromID(ID);
 end;
 
+function GetGlobalSensorSampleCount(i: integer): integer;
+begin
+  result := WorldODE.Sensors[i].SampleCount;
+end;
+
 function GetGlobalSensorVal(i: integer): double;
 begin
   result := WorldODE.Sensors[i].measures[0].value;
@@ -1091,6 +1106,10 @@ begin
   end;
 end;
 
+function GetSensorSampleCount(R, i: integer): integer;
+begin
+  result := WorldODE.Robots[R].Sensors[i].SampleCount;
+end;
 
 function GetSensorIndex(R: integer;ID: string): integer;
 begin
@@ -1555,6 +1574,13 @@ begin
   WorldODE.Robots[r].Solids[i].SetForce(Fx, Fy, Fz);
 end;
 
+procedure SetSolidRelForceAtRelPos(R, i: integer; Fx, Fy, Fz, Px, Py, Pz: double);
+begin
+  //WorldODE.Robots[r].Solids[i].SetForce(Fx, Fy, Fz);
+  dBodyAddRelForceAtRelPos(WorldODE.Robots[r].Solids[i].Body, Fx, Fy, Fz, Px, Py, Pz);
+end;
+
+
 function GetSolidSize(R, i: integer): TPoint3D;
 begin
   WorldODE.Robots[r].Solids[i].GetSize(result.x, result.y, result.z);
@@ -1891,6 +1917,13 @@ function GetAxisIndex(R: integer; ID: string; i: integer): integer;
 begin
   result := WorldODE.Robots[R].Axes.IndexFromAxisID(ID, i);
 end;
+
+procedure SetAxisLinkActive(R, i: integer; aEnable: boolean);
+begin
+  WorldODE.Robots[R].Axes[i].SetLinkActive(aEnable);
+end;
+
+
 
 procedure LoadJointWayPoints(r: integer; JointPointsFileName: string);
 var i: integer;

@@ -129,6 +129,8 @@
  procedure SetSolidPos(R: LongInt; i: LongInt; x: Double; y: Double; z: Double);
  procedure SetSolidPosMat(R: LongInt; i: LongInt; P: Matrix);
  procedure SetSolidRotationMat(R: LongInt; i: LongInt; Rot: Matrix);
+ procedure SetSolidLinearVel(R: LongInt; i: LongInt; x: Double; y: Double; z: Double);
+ procedure SetSolidAngularVel(R: LongInt; i: LongInt; x: Double; y: Double; z: Double);
  function GetSolidPos(R: LongInt; i: LongInt): TPoint3D;
  function GetSolidLinearVel(R: LongInt; i: LongInt): TPoint3D;
  function GetSolidPosMat(R: LongInt; i: LongInt): Matrix;
@@ -157,6 +159,23 @@
  function GetSolidCanvas(R: LongInt; i: LongInt): TCanvas;
  function GetObstacleCanvas(i: LongInt): TCanvas;
  procedure SolidCanvasClear(R: LongInt; i: LongInt);
+ function GetPaintGunMinDist(i: LongInt): Double;
+ function GetPaintTargetExtents(i: LongInt): TExtents;
+ procedure ResetPaintTargetPaint(i: LongInt);
+ procedure SetPaintTargetPaintMode(i: LongInt; paintMode: TPaintVisuals);
+ procedure SetSprayGunOn(i: LongInt);
+ procedure SetSprayGunOff(i: LongInt);
+ function CalculateSprayThicknessHistogram(i: LongInt; numberOfBins: LongInt): THistogram;
+ function CalculateAvgSprayThickness(i: LongInt): Double;
+ function CalculateSDSprayThickness(i: LongInt): Double;
+ function CalculatePosAvgSprayThickness(i: LongInt): Double;
+ function CalculatePosSDSprayThickness(i: LongInt): Double;
+ function CalculatePosMinSprayThickness(i: LongInt): Double;
+ function CalculateMinSprayThickness(i: LongInt): Double;
+ function CalculateMaxSprayThickness(i: LongInt): Double;
+ function CalculateSprayCoverage(i: LongInt): Double;
+ function GetPaintTargetTriangles(i: LongInt): TTriangles;
+ procedure SetResultTrianglesColor(i: LongInt; colors: !OPENARRAYOFRECORD_TPOINT3D);
  procedure SetSolidSurfaceFriction(R: LongInt; i: LongInt; mu: Double; mu2: Double);
  procedure SetSolidForce(R: LongInt; i: LongInt; Fx: Double; Fy: Double; Fz: Double);
  function GetSolidSize(R: LongInt; i: LongInt): TPoint3D;
@@ -193,6 +212,8 @@
  procedure SetThingSurfaceMu(T: LongInt; mu: Double; mu2: Double);
  function GetThingSpeed(T: LongInt): TPoint3D;
  procedure SetThingSpeed(T: LongInt; vx: Double; vy: Double; vz: Double);
+ procedure SetThingLinearVel(T: LongInt; x: Double; y: Double; z: Double);
+ procedure SetThingAngularVel(T: LongInt; x: Double; y: Double; z: Double);
  function GetThingAngularVel(T: LongInt): TPoint3D;
  procedure ClearThings();
  function GetShellPos(R: LongInt; i: LongInt): TPoint3D;
@@ -318,6 +339,8 @@
  procedure WriteUDPData(ToIP: string; ToPort: LongInt; s: string);
  function ReadUDPPacket(): string;
  function GetUDPPacketCount(): LongInt;
+ procedure PubZMQData(s: string; multiPart: Boolean);
+ function ReadZMQData(): string;
  procedure SetRCValue(r: LongInt; c: LongInt; s: string);
  function GetRCValue(r: LongInt; c: LongInt): Double;
  function GetRCText(r: LongInt; c: LongInt): string;
@@ -357,3 +380,4 @@
  procedure setModbusCoil(bit_addr: LongInt; new_state: Boolean);
  procedure setModbusInput(bit_addr: LongInt; new_state: Boolean);
  function GetCameraPixel(X: LongInt; Y: LongInt): TRGBAColor;
+ procedure SaveCameraImageAsJPG(fname: string; quality: LongInt);

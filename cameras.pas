@@ -56,6 +56,7 @@ var
   CameraImage: TCameraImage;
 
 function GetCameraPixel(X, Y: integer): TRGBAColor;
+procedure SaveCameraImageAsJPG(fname: string; quality: integer);
 
 implementation
 
@@ -73,6 +74,21 @@ begin
   result.alpha := Pixel.a;
 end;
 
+
+procedure SaveCameraImageAsJPG(fname: string; quality: integer);
+var JpegImage: TJpegImage;
+    //Stream: TMemoryStream;
+
+begin
+  JpegImage := TJpegImage.Create;
+  if quality < 1 then quality := 1;
+  if quality > 100 then quality := 100;
+  JpegImage.CompressionQuality := quality;
+
+  JpegImage.Assign(FCameras.Bmp32);
+  JpegImage.SaveToFile(fname);
+  JpegImage.Free;
+end;
 
 
 procedure TFCameras.FormCreate(Sender: TObject);
@@ -107,6 +123,7 @@ end;
 
 procedure TFCameras.FormShow(Sender: TObject);
 begin
+  MakeFullyVisible();
   FParams.UDPServer_alt.Listen(9899);
   ZPub.bind(zmqPub, 'tcp://*:9899');
 end;
@@ -141,6 +158,7 @@ begin
     end;
 
     QueryPerformanceCounter(t_start);
+    //if assigned(GLBmp32) then GLBmp32.Free;
     GLBmp32 := GLSceneViewer.Buffer.CreateSnapShot;
 
     if RGImageTransport.ItemIndex in [0, 1, 2] then begin
@@ -206,7 +224,7 @@ begin
           Stream.Seek(0, soFromBeginning);
           JpegImage.LoadFromStream(Stream);
           ImageCam.Canvas.Draw(0,0, JpegImage);
-          //ImageCam.Refresh;
+          ImageCam.Refresh;
         end;
         Stream.Free;
         JpegImage.Free;

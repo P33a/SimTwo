@@ -4,7 +4,7 @@ object FSheets: TFSheets
   Top = 157
   Width = 870
   Caption = 'Sheets'
-  ClientHeight = 620
+  ClientHeight = 640
   ClientWidth = 870
   Color = clBtnFace
   Font.Color = clWindowText
@@ -17,7 +17,7 @@ object FSheets: TFSheets
   OnResize = FormResize
   OnShow = FormShow
   SessionProperties = 'Top;Left;Width;Height'
-  LCLVersion = '1.8.2.0'
+  LCLVersion = '3.2.0.0'
   object PanelFormula: TPanel
     Left = 0
     Height = 29
@@ -26,6 +26,7 @@ object FSheets: TFSheets
     Align = alTop
     ClientHeight = 29
     ClientWidth = 870
+    ParentBackground = False
     TabOrder = 0
     OnClick = PanelFormulaClick
     object SpeedButtonOK: TSpeedButton
@@ -122,16 +123,16 @@ object FSheets: TFSheets
       Height = 21
       Top = 4
       Width = 597
+      TabOrder = 1
       OnExit = EditFormulaExit
       OnKeyDown = EditFormulaKeyDown
       OnKeyPress = EditFormulaKeyPress
-      TabOrder = 1
     end
   end
   object StatusBar: TStatusBar
     Left = 0
     Height = 23
-    Top = 597
+    Top = 617
     Width = 870
     Panels = <    
       item
@@ -157,7 +158,7 @@ object FSheets: TFSheets
   end
   object PageControl: TPageControl
     Left = 0
-    Height = 568
+    Height = 588
     Top = 29
     Width = 870
     ActivePage = TabGlobal
@@ -167,11 +168,11 @@ object FSheets: TFSheets
     TabPosition = tpBottom
     object TabGlobal: TTabSheet
       Caption = 'TabGlobal'
-      ClientHeight = 542
+      ClientHeight = 562
       ClientWidth = 862
       object SGGlobal: TStringGrid
         Left = 0
-        Height = 542
+        Height = 562
         Top = 0
         Width = 862
         Align = alClient

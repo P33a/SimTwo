@@ -154,6 +154,7 @@ var i: integer;
     TmpSynEdit: TSynEdit;
     P: TPoint;
 begin
+  MakeFullyVisible();
   TabScene.TabVisible := false;
   SynEditXML.Lines.AddStrings(WorldODE.XMLFiles);
   for i := 0 to WorldODE.XMLFiles.Count -1 do begin

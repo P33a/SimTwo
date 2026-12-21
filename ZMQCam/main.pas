@@ -121,7 +121,7 @@ begin
       xc := x - OrgImgSize div 2;
       yc := y - OrgImgSize div 2;
       d := sqrt(sqr(xc) + sqr(yc));
-      f := PolyEval(P, d);
+      f := 0.8 * tan(PolyEval(P, d));
 
       if (f > 0) then begin
         xd := round(xc / f + OrgImgSize / 2);

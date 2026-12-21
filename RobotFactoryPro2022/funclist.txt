@@ -181,11 +181,13 @@
  function GetSolidSize(R: LongInt; i: LongInt): TPoint3D;
  procedure SetSolidSize(R: LongInt; i: LongInt; x: Double; y: Double; z: Double);
  function GetGlobalSensorIndex(ID: string): LongInt;
+ function GetGlobalSensorSampleCount(i: LongInt): LongInt;
  function GetGlobalSensorVal(i: LongInt): Double;
  function GetGlobalSensorValues(i: LongInt): Matrix;
  procedure SetGlobalSensorVin(i: LongInt; Vin: Byte);
  procedure SetSensorVin(R: LongInt; i: LongInt; Vin: Byte);
  function GetSensorIndex(R: LongInt; ID: string): LongInt;
+ function GetSensorSampleCount(R: LongInt; i: LongInt): LongInt;
  function GetSensorVal(R: LongInt; i: LongInt): Double;
  procedure SetSensorColor(R: LongInt; i: LongInt; Red: Byte; Green: Byte; Blue: Byte);
  function GetSensorValues(R: LongInt; i: LongInt): Matrix;
@@ -304,6 +306,7 @@
  procedure ChartSeriesSetCount(ChartIndex: LongInt; SeriesCount: LongInt);
  function ChartSeriesCreate(ChartIndex: LongInt): LongInt;
  procedure ChartSeriesDeleteAll(ChartIndex: LongInt);
+ function StrToFloatDef(S: string; Default: Extended): Extended;
  function arcsin(x: Extended): Extended;
  function arccos(x: Extended): Extended;
  function tan(x: Extended): Extended;
@@ -339,6 +342,8 @@
  procedure WriteUDPData(ToIP: string; ToPort: LongInt; s: string);
  function ReadUDPPacket(): string;
  function GetUDPPacketCount(): LongInt;
+ procedure PubZMQData(s: string; multiPart: Boolean);
+ function ReadZMQData(): string;
  procedure SetRCValue(r: LongInt; c: LongInt; s: string);
  function GetRCValue(r: LongInt; c: LongInt): Double;
  function GetRCText(r: LongInt; c: LongInt): string;
@@ -378,3 +383,4 @@
  procedure setModbusCoil(bit_addr: LongInt; new_state: Boolean);
  procedure setModbusInput(bit_addr: LongInt; new_state: Boolean);
  function GetCameraPixel(X: LongInt; Y: LongInt): TRGBAColor;
+ procedure SaveCameraImageAsJPG(fname: string; quality: LongInt);

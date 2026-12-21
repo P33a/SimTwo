@@ -9,7 +9,7 @@ uses
   Forms, Dialogs, StdCtrls, ComCtrls, ExtCtrls, GLLCLViewer, GLcontext, Math,
   ODERobots, OdeImport, Grids, GLCadencer, SdpofpSerial,  Sockets,
   GLShadowVolume, GLScene, Buttons, IniPropStorage, enum_serial,
-  GLVectorGeometry, GLTexture, modbusTCP, lNetComponents, lNet;
+  GLVectorGeometry, GLTexture, modbusTCP, lNetComponents, lNet, sdpoZMQ, zmq;
 
 type
 {
@@ -23,6 +23,7 @@ type
 
   TFParams = class(TForm)
     BCloseComPort: TButton;
+    BScanComPort: TButton;
     BOpenComPort: TButton;
     CBComPort: TComboBox;
     CBComBaudrate: TComboBox;
@@ -174,7 +175,7 @@ type
     Panel2: TPanel;
     EditUDPPort: TEdit;
     Label46: TLabel;
-    CBUDPConnect: TCheckBox;
+    CBUDPListen: TCheckBox;
     Label47: TLabel;
     EditODE_CFM: TEdit;
     Label48: TLabel;
@@ -287,6 +288,7 @@ type
     EditWindSpeedZ: TEdit;
     procedure BCloseComPortClick(Sender: TObject);
     procedure BOpenComPortClick(Sender: TObject);
+    procedure BScanComPortClick(Sender: TObject);
     procedure CBComPortDropDown(Sender: TObject);
     procedure CBDTRChange(Sender: TObject);
     procedure CBRTSChange(Sender: TObject);
@@ -300,6 +302,7 @@ type
     procedure CBSkyDomeClick(Sender: TObject);
     procedure BEditScriptClick(Sender: TObject);
     procedure EditRemoteIPChange(Sender: TObject);
+    procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
     procedure TCPModBusAccept(aSocket: TLSocket);
     procedure TCPModBusDisconnect(aSocket: TLSocket);
@@ -330,7 +333,7 @@ type
     procedure EditGridKeyPress(Sender: TObject; var Key: Char);
     procedure BComConfClick(Sender: TObject);
     procedure BComWriteClick(Sender: TObject);
-    procedure CBUDPConnectClick(Sender: TObject);
+    procedure CBUDPListenClick(Sender: TObject);
     procedure BGlobalSetClick(Sender: TObject);
     procedure BSetCamParsClick(Sender: TObject);
     procedure BGetCamPosClick(Sender: TObject);
@@ -364,6 +367,7 @@ type
   private
     procedure FillEditArray(ProtoName: string;
       var EditArray: array of TEdit);
+    procedure ReadZMQSocket(Sender: TObject);
     procedure SGConfRowToVar(SGRow: longword);
     procedure VarToSGConfRow(SGRow: longword);
     procedure FillSGConf;
@@ -378,6 +382,9 @@ type
     UDPGenData: TMemoryStream;
     UDPGenPackets: TStringList;
     SerialData: string;
+
+    ZPub, ZSub: TSdpoZMQ;
+    ZMQPackets: TStringList;
 
     ModbusData: TModbusData;
     ModbusServer: TModbusServer;
@@ -418,6 +425,15 @@ implementation
 uses GLFile3DS, Viewer, Editor, FastChart, ODERobotsPublished, WayPointsEdit, ProjConfig, utils,
   cameras;
 
+procedure TFParams.ReadZMQSocket(Sender: TObject);
+var s: string;
+begin
+  s := ZSub.ReadData();
+  if s = '' then exit;
+
+  ZMQPackets.add(s);
+  if Fparams.RGControlBlock.ItemIndex = 1 then FEditor.RunOnce('zmq_data');
+end;
 
 procedure TFParams.SetComState(newState: boolean);
 var comColor: TColor;
@@ -425,6 +441,7 @@ var comColor: TColor;
 begin
   try try
   if newState then begin
+
     SerialCom.Device := CBComPort.Text;
     SerialCom.BaudRate := br115200;
     i := CBComBaudrate.ItemIndex;
@@ -432,6 +449,8 @@ begin
       SerialCom.BaudRate := TBaudRate(i);
     end;
     SerialCom.Open;
+    SerialCom.SetDTR(CBDTR.Checked);
+    SerialCom.SetRTS(CBRTS.Checked);
   end else begin
     SerialCom.Close;
   end;
@@ -453,7 +472,7 @@ var fps: integer;
 begin
   fps:=strtointdef(EditTargetFPS.text,25);
   if fps>0 then begin
-    FViewer.GLCadencer.FixedDeltaTime := 1/fps;
+    FViewer.GLCadencer.FixedDeltaTime := 1.0 / fps;
     //FViewer.GLCadencer.MinDeltaTime := FViewer.GLCadencer.FixedDeltaTime;
     //FViewer.GLCadencer.MaxDeltaTime := FViewer.GLCadencer.FixedDeltaTime;
   end;
@@ -498,19 +517,24 @@ begin
   SetComState(true);
 end;
 
-procedure TFParams.CBComPortDropDown(Sender: TObject);
+procedure TFParams.BScanComPortClick(Sender: TObject);
 begin
   ListComPorts(CBComPort.Items);
 end;
 
+procedure TFParams.CBComPortDropDown(Sender: TObject);
+begin
+  //ListComPorts(CBComPort.Items);
+end;
+
 procedure TFParams.CBDTRChange(Sender: TObject);
 begin
-  //SerialCom.SetDTR(CBDTR.Checked);
+  SerialCom.SetDTR(CBDTR.Checked);
 end;
 
 procedure TFParams.CBRTSChange(Sender: TObject);
 begin
-  //SerialCom.SetRTS(CBRTS.Checked);
+  SerialCom.SetRTS(CBRTS.Checked);
 end;
 
 procedure TFParams.BCloseComPortClick(Sender: TObject);
@@ -548,6 +572,12 @@ end;
 procedure TFParams.EditRemoteIPChange(Sender: TObject);
 begin
   RGControlBlock.ItemIndex := 0;
+end;
+
+procedure TFParams.FormClose(Sender: TObject; var CloseAction: TCloseAction);
+begin
+  ZPub.Close();
+  ZSub.Close();
 end;
 
 procedure TFParams.FormCloseQuery(Sender: TObject; var CanClose: boolean);
@@ -608,6 +638,7 @@ begin
   end;
 
   SerialData := SerialData + s;
+  if Fparams.RGControlBlock.ItemIndex = 1 then FEditor.RunOnce('serial_data');
 end;
 
 function GetListValue(L: TStrings; QName: string): string;
@@ -756,18 +787,27 @@ begin
   SGGlobalSensors.Cells[2,0] := 'Kind';
 
   UDPGenData := TMemoryStream.Create;
-  UDPGenPackets:= TStringList.Create;
+  UDPGenPackets := TStringList.Create;
+  ZMQPackets := TStringList.Create;
 
   //for i := 0 to FViewer.GLMaterialLibrary.Materials.Count - 1 do begin
   //  ComboGroundTextures.Items.Add(FViewer.GLMaterialLibrary.Materials.Items[i].Name);
   //end;
 
   ListComPorts(CBComPort.Items);
+
+  ZPub := TSdpoZMQ.Create(FParams);
+  ZPub.SetSockOpt(zmq.ZMQ_SNDHWM, 2);
+
+  ZSub := TSdpoZMQ.Create(FParams);
+  ZSub.SetSockOpt(zmq.ZMQ_RCVHWM, 2);
+  ZSub.OnReceiveData := ReadZMQSocket;
 end;
 
 procedure TFParams.FormShow(Sender: TObject);
 var i: integer;
 begin
+  MakeFullyVisible();
   FillLBRobots(LBRobots);
   if LBRobots.Count>0 then LBRobots.ItemIndex := 0;
   FillEditArray('EditU', EditsU);
@@ -790,7 +830,7 @@ begin
   CBFogClick(Sender);
   FViewer.GLSceneViewer.Buffer.FogEnvironment.FogColor.AsWinColor := ShapeSelColor.Brush.Color;
   FCameras.GLSceneViewer.Buffer.FogEnvironment.FogColor.AsWinColor := ShapeSelColor.Brush.Color;
-  CBUDPConnectClick(Sender);
+  CBUDPListenClick(Sender);
 
   try
     if FileExists('params.cfg') then begin
@@ -816,6 +856,12 @@ begin
 
   LBAllTags.Clear;
   WorldODE.getGLPolygonsTags(LBAllTags.Items);
+
+  ZSub.Bind(zmqSub, 'tcp://*:9901');
+  //ZSub.Connect(zmqSub, 'tcp://127.0.0.1:9990');
+  ZSub.Subscribe('');
+
+  ZPub.Bind(zmqPub, 'tcp://*:9900');
 
   try
     BSetCamParsClick(Sender);
@@ -1195,6 +1241,7 @@ end;
 
 procedure TFParams.FormDestroy(Sender: TObject);
 begin
+  ZMQPackets.Free;
   UDPGenPackets.Free;
   UDPGenData.Free;
   ModbusData.Free;
@@ -1252,19 +1299,19 @@ begin
   //WriteComPort(EditComWrite.Text);
 end;
 
-procedure TFParams.CBUDPConnectClick(Sender: TObject);
+procedure TFParams.CBUDPListenClick(Sender: TObject);
 begin
   try
     //UDPGeneric.DefaultPort := strtoint(EditUDPPort.Text);
-    //UDPGeneric.Active := CBUDPConnect.Checked;
-    if CBUDPConnect.Checked then begin
+    //UDPGeneric.Active := CBUDPListen.Checked;
+    if CBUDPListen.Checked then begin
       UDPGeneric.Listen(strtoint(EditUDPPort.Text));
     end else begin
       UDPGeneric.Disconnect();
     end;
   except
     on E: exception do begin
-      CBUDPConnect.Checked := UDPGeneric.Connected;
+      CBUDPListen.Checked := UDPGeneric.Connected;
       showmessage(E.Message);
     end;
   end;
@@ -1279,6 +1326,7 @@ begin
   UDPGenData.WriteBuffer(Pointer(str)^, Length(str));
 
   UDPGenPackets.Add(str);
+  if Fparams.RGControlBlock.ItemIndex = 1 then FEditor.RunOnce('udp_data');
 end;
 
 procedure TFParams.UDPServer_altError(const msg: string; aSocket: TLSocket);
@@ -1679,7 +1727,7 @@ procedure TFParams.UDPGenericError(const msg: string; aSocket: TLSocket);
 begin
   //MemoModBus.Lines.Add('Error:' + msg);
   UDPGeneric.Disconnect();
-  if CBUDPConnect.Checked then
+  if CBUDPListen.Checked then
     UDPGeneric.Listen(strtoint(EditUDPPort.Text));
 end;
 

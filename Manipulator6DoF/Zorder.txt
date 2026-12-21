@@ -3,8 +3,8 @@ FChooseScene
 FParams
 FSceneEdit
 FEditor
-FChart
 FSheets
+FChart
 
 
 FWayPointsEdit

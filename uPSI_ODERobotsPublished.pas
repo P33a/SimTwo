@@ -94,6 +94,7 @@ begin
  CL.AddDelphiFunction('Procedure StopSolidFire( R, I : integer)');
  CL.AddDelphiFunction('Procedure StartSolidFire( R, I : integer)');
  CL.AddDelphiFunction('Function GetSceneConstant( constantName : string; defaultValue : double) : double');
+ CL.AddDelphiFunction('Procedure SetWorldGravity( gx, gy, gz: double)');
  CL.AddDelphiFunction('Procedure SetRobotPos( R : integer; x, y, z, teta : double)');
  CL.AddDelphiFunction('Function GetRobotIndex( ID : string) : integer');
  CL.AddDelphiFunction('Function GetRobotPos2D( R : integer) : TState2D');
@@ -155,14 +156,17 @@ begin
  CL.AddDelphiFunction('Procedure SetResultTrianglesColor( i : integer; colors : array of TPoint3D)');
  CL.AddDelphiFunction('Procedure SetSolidSurfaceFriction( R, i : integer; mu, mu2 : double)');
  CL.AddDelphiFunction('Procedure SetSolidForce( R, i : integer; Fx, Fy, Fz : double)');
+ CL.AddDelphiFunction('procedure SetSolidRelForceAtRelPos(R, i: integer; Fx, Fy, Fz, Px, Py, Pz: double)');
  CL.AddDelphiFunction('Function GetSolidSize( R, i : integer) : TPoint3D');
  CL.AddDelphiFunction('Procedure SetSolidSize( R, i : integer; x, y, z : double)');
  CL.AddDelphiFunction('Function GetGlobalSensorIndex( ID : string) : integer');
+ CL.AddDelphiFunction('Function GetGlobalSensorSampleCount( i : integer) : integer');
  CL.AddDelphiFunction('Function GetGlobalSensorVal( i : integer) : double');
  CL.AddDelphiFunction('Function GetGlobalSensorValues( i : integer) : Matrix');
  CL.AddDelphiFunction('Procedure SetGlobalSensorVin( i : integer; Vin : byte)');
  CL.AddDelphiFunction('Procedure SetSensorVin( R, i : integer; Vin : byte)');
  CL.AddDelphiFunction('Function GetSensorIndex( R : integer; ID : string) : integer');
+ CL.AddDelphiFunction('function GetSensorSampleCount(R, i: integer): integer');
  CL.AddDelphiFunction('Function GetSensorVal( R, i : integer) : double');
  CL.AddDelphiFunction('Procedure SetSensorColor( R, i : integer; Red, Green, Blue : byte)');
  CL.AddDelphiFunction('Function GetSensorValues( R, i : integer) : Matrix');
@@ -250,6 +254,7 @@ begin
  CL.AddDelphiFunction('Function Deg( angle : double) : double');
  CL.AddDelphiFunction('Function Rad( angle : double) : double');
  CL.AddDelphiFunction('Function GetAxisIndex( R : integer; ID : string; i : integer) : integer');
+ CL.AddDelphiFunction('Procedure SetAxisLinkActive( R, i : integer;  aEnable: boolean)');
  CL.AddDelphiFunction('Procedure LoadJointWayPoints( r : integer; JointPointsFileName : string)');
  CL.AddDelphiFunction('Procedure SaveJointWayPoints( r : integer; JointPointsFileName : string)');
  CL.AddDelphiFunction('Function CountJointWayPoints( R, i : integer) : integer');
@@ -380,6 +385,7 @@ begin
  S.RegisterDelphiFunction(@StopSolidFire, 'StopSolidFire', cdRegister);
  S.RegisterDelphiFunction(@StartSolidFire, 'StartSolidFire', cdRegister);
  S.RegisterDelphiFunction(@GetSceneConstant, 'GetSceneConstant', cdRegister);
+ S.RegisterDelphiFunction(@SetWorldGravity, 'SetWorldGravity', cdRegister);
  S.RegisterDelphiFunction(@SetRobotPos, 'SetRobotPos', cdRegister);
  S.RegisterDelphiFunction(@GetRobotIndex, 'GetRobotIndex', cdRegister);
  S.RegisterDelphiFunction(@GetRobotPos2D, 'GetRobotPos2D', cdRegister);
@@ -441,14 +447,17 @@ begin
  S.RegisterDelphiFunction(@SetResultTrianglesColor, 'SetResultTrianglesColor', cdRegister);
  S.RegisterDelphiFunction(@SetSolidSurfaceFriction, 'SetSolidSurfaceFriction', cdRegister);
  S.RegisterDelphiFunction(@SetSolidForce, 'SetSolidForce', cdRegister);
+ S.RegisterDelphiFunction(@SetSolidForce, 'SetSolidRelForceAtRelPos', cdRegister);
  S.RegisterDelphiFunction(@GetSolidSize, 'GetSolidSize', cdRegister);
  S.RegisterDelphiFunction(@SetSolidSize, 'SetSolidSize', cdRegister);
  S.RegisterDelphiFunction(@GetGlobalSensorIndex, 'GetGlobalSensorIndex', cdRegister);
+ S.RegisterDelphiFunction(@GetGlobalSensorSampleCount, 'GetGlobalSensorSampleCount', cdRegister);
  S.RegisterDelphiFunction(@GetGlobalSensorVal, 'GetGlobalSensorVal', cdRegister);
  S.RegisterDelphiFunction(@GetGlobalSensorValues, 'GetGlobalSensorValues', cdRegister);
  S.RegisterDelphiFunction(@SetGlobalSensorVin, 'SetGlobalSensorVin', cdRegister);
  S.RegisterDelphiFunction(@SetSensorVin, 'SetSensorVin', cdRegister);
  S.RegisterDelphiFunction(@GetSensorIndex, 'GetSensorIndex', cdRegister);
+ S.RegisterDelphiFunction(@GetSensorSampleCount, 'GetSensorSampleCount', cdRegister);
  S.RegisterDelphiFunction(@GetSensorVal, 'GetSensorVal', cdRegister);
  S.RegisterDelphiFunction(@SetSensorColor, 'SetSensorColor', cdRegister);
  S.RegisterDelphiFunction(@GetSensorValues, 'GetSensorValues', cdRegister);
@@ -536,6 +545,7 @@ begin
  S.RegisterDelphiFunction(@Deg, 'Deg', cdRegister);
  S.RegisterDelphiFunction(@Rad, 'Rad', cdRegister);
  S.RegisterDelphiFunction(@GetAxisIndex, 'GetAxisIndex', cdRegister);
+ S.RegisterDelphiFunction(@SetAxisLinkActive, 'SetAxisLinkActive', cdRegister);
  S.RegisterDelphiFunction(@LoadJointWayPoints, 'LoadJointWayPoints', cdRegister);
  S.RegisterDelphiFunction(@SaveJointWayPoints, 'SaveJointWayPoints', cdRegister);
  S.RegisterDelphiFunction(@CountJointWayPoints, 'CountJointWayPoints', cdRegister);

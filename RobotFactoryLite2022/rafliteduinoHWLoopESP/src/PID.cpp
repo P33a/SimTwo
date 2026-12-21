@@ -33,13 +33,13 @@ PID_t::PID_t()
 {
   // Some typical values
   dt = 0.04;
-  Ki = 500;
-  Kp = 100;
+  Ki = 11.6;
+  Kp = 8.7;
   Kd = 0;
-  Kf = 340;
+  Kf = 9.8;
   
-  m_max = 255;
-  m_min = -255;
+  m_max = 5.8;
+  m_min = -5.8;
 }
 
 
@@ -60,11 +60,12 @@ float PID_t::calc(float new_w_ref, float new_w)
   m = Kp * e + Ki * Se + Kd * de + Kf * w_ref;
 
   // Anti windup
-  if (m > m_max || m < m_min) {
+  //if (m > m_max || m < m_min) {
+  if ((m > m_max && e < 0) || (m < m_min && e > 0)) {
     // undo integration
     Se -= e * dt;
   }
-
+  
   // Saturate the output
   if (m > m_max) {
     m = m_max;

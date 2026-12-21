@@ -10,12 +10,13 @@ object FParams: TFParams
   Font.Color = clWindowText
   Font.Height = -11
   Font.Name = 'Tahoma'
+  OnClose = FormClose
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
-  SessionProperties = 'CBAntiAliasing.Checked;CBAxis.Checked;CBEndlessWorld.Checked;CBFog.Checked;CBFreeze.Checked;CBGrid.Checked;CBGroundTexture.Checked;CBHotCPU.Checked;CBIRNoise.Checked;CBModBusInputOverride.Checked;CBModBusOutputOverride.Checked;CBShadows.Checked;CBSkyDome.Checked;CBTags.Checked;CBUDPConnect.Checked;CBVsync.Checked;CBWorldQuickStep.Checked;ComboGroundTextures.ItemIndex;EditDefaultFriction.Text;EditModBusInputOffset.Text;EditModBusOutputOffset.Text;EditModBusPort.Text;EditODE_CFM.Text;EditOde_dt.Text;EditODE_ERP.Text;EditQuickStepIterations.Text;EditRemoteIP.Text;EditRobotSetTeta.Text;EditRobotSetX.Text;EditRobotSetY.Text;EditRobotSetZ.Text;EditScriptPeriod.Text;EditSetCamLookX.Text;EditSetCamLookY.Text;EditSetCamLookZ.Text;EditSetCamX.Text;EditSetCamY.Text;EditSetCamZ.Text;EditTargetFPS.Text;EditTimeSpeed.Text;EditTrailsCount.Text;EditTrailSize.Text;EditUDPPort.Text;EditWindSpeedX.Text;EditWindSpeedY.Text;EditWindSpeedZ.Text;LBSelectedTags.Items;Left;PageControl.ActivePage;PGRobots.TabIndex;RGCamera.ItemIndex;RGControlBlock.ItemIndex;RGGLObjects.ItemIndex;RGSensorGL.ItemIndex;ShapeSelColor.Brush;Top;CBComBaudrate.ItemIndex;CBComPort.ItemIndex'
-  LCLVersion = '2.1.0.0'
+  SessionProperties = 'CBAntiAliasing.Checked;CBAxis.Checked;CBComBaudrate.ItemIndex;CBComPort.ItemIndex;CBEndlessWorld.Checked;CBFog.Checked;CBFreeze.Checked;CBGrid.Checked;CBGroundTexture.Checked;CBHotCPU.Checked;CBIRNoise.Checked;CBModBusInputOverride.Checked;CBModBusOutputOverride.Checked;CBShadows.Checked;CBSkyDome.Checked;CBTags.Checked;CBUDPConnect.Checked;CBVsync.Checked;CBWorldQuickStep.Checked;ComboGroundTextures.ItemIndex;EditDefaultFriction.Text;EditModBusInputOffset.Text;EditModBusOutputOffset.Text;EditModBusPort.Text;EditODE_CFM.Text;EditOde_dt.Text;EditODE_ERP.Text;EditQuickStepIterations.Text;EditRemoteIP.Text;EditRobotSetTeta.Text;EditRobotSetX.Text;EditRobotSetY.Text;EditRobotSetZ.Text;EditScriptPeriod.Text;EditSetCamLookX.Text;EditSetCamLookY.Text;EditSetCamLookZ.Text;EditSetCamX.Text;EditSetCamY.Text;EditSetCamZ.Text;EditTargetFPS.Text;EditTimeSpeed.Text;EditTrailsCount.Text;EditTrailSize.Text;EditUDPPort.Text;EditWindSpeedX.Text;EditWindSpeedY.Text;EditWindSpeedZ.Text;LBSelectedTags.Items;Left;PageControl.ActivePage;PGRobots.TabIndex;RGCamera.ItemIndex;RGControlBlock.ItemIndex;RGGLObjects.ItemIndex;RGSensorGL.ItemIndex;ShapeSelColor.Brush;Top;CBRTS.Checked;CBDTR.Checked'
+  LCLVersion = '3.2.0.0'
   Scaled = False
   object PageControl: TPageControl
     Left = 0
@@ -132,6 +133,7 @@ object FParams: TFParams
           'Script'
           'Remote'
         )
+        ParentBackground = False
         TabOrder = 0
       end
       object BEditScript: TButton
@@ -140,8 +142,8 @@ object FParams: TFParams
         Top = 144
         Width = 59
         Caption = 'Edit Script'
-        OnClick = BEditScriptClick
         TabOrder = 1
+        OnClick = BEditScriptClick
       end
       object BTest: TButton
         Left = 138
@@ -149,8 +151,8 @@ object FParams: TFParams
         Top = 144
         Width = 59
         Caption = 'Test'
-        OnClick = BTestClick
         TabOrder = 2
+        OnClick = BTestClick
       end
       object LBRobots: TListBox
         Left = 0
@@ -158,17 +160,17 @@ object FParams: TFParams
         Top = 0
         Width = 113
         ItemHeight = 0
-        OnClick = LBRobotsClick
         TabOrder = 3
+        OnClick = LBRobotsClick
       end
       object PGRobots: TPageControl
         Left = 0
         Height = 425
         Top = 168
         Width = 261
-        ActivePage = TabAxis
+        ActivePage = TabGlobal
         Anchors = [akTop, akLeft, akBottom]
-        TabIndex = 2
+        TabIndex = 0
         TabOrder = 4
         object TabGlobal: TTabSheet
           Caption = 'Global'
@@ -198,8 +200,8 @@ object FParams: TFParams
             Top = 4
             Width = 47
             Caption = 'Set'
-            OnClick = BGlobalSetClick
             TabOrder = 1
+            OnClick = BGlobalSetClick
           end
           object SGGlobalSensors: TStringGrid
             Left = 0
@@ -406,72 +408,72 @@ object FParams: TFParams
           end
           object CBIO1: TCheckBox
             Left = 16
-            Height = 19
+            Height = 17
             Top = 260
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO1'
             TabOrder = 0
           end
           object CBIO2: TCheckBox
             Left = 16
-            Height = 19
+            Height = 17
             Top = 276
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO2'
             TabOrder = 1
           end
           object CBIO3: TCheckBox
             Left = 16
-            Height = 19
+            Height = 17
             Top = 292
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO3'
             TabOrder = 2
           end
           object CBIO4: TCheckBox
             Left = 16
-            Height = 19
+            Height = 17
             Top = 308
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO4'
             TabOrder = 3
           end
           object CBIO5: TCheckBox
             Left = 64
-            Height = 19
+            Height = 17
             Top = 260
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO5'
             TabOrder = 4
           end
           object CBIO6: TCheckBox
             Left = 64
-            Height = 19
+            Height = 17
             Top = 276
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO6'
             TabOrder = 5
           end
           object CBIO7: TCheckBox
             Left = 64
-            Height = 19
+            Height = 17
             Top = 292
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO7'
             TabOrder = 6
           end
           object CBIO8: TCheckBox
             Left = 64
-            Height = 19
+            Height = 17
             Top = 308
-            Width = 38
+            Width = 36
             Alignment = taLeftJustify
             Caption = 'IO8'
             TabOrder = 7
@@ -585,13 +587,13 @@ object FParams: TFParams
           end
           object CBPIDsActive: TCheckBox
             Left = 8
-            Height = 19
+            Height = 17
             Top = 28
-            Width = 42
+            Width = 40
             Caption = 'PIDs'
-            OnClick = CBPIDsActiveClick
             State = cbGrayed
             TabOrder = 20
+            OnClick = CBPIDsActiveClick
           end
           object EditIR0: TEdit
             Left = 208
@@ -667,13 +669,13 @@ object FParams: TFParams
           end
           object CBIRNoise: TCheckBox
             Left = 184
-            Height = 19
+            Height = 17
             Top = 332
-            Width = 60
+            Width = 58
             Caption = 'IR Noise'
-            OnClick = CBIRNoiseClick
             State = cbGrayed
             TabOrder = 29
+            OnClick = CBIRNoiseClick
           end
         end
         object TabAxis: TTabSheet
@@ -747,8 +749,8 @@ object FParams: TFParams
             Top = 58
             Width = 45
             Caption = 'Set Ref'
-            OnClick = BSetJointTetaRefClick
             TabOrder = 3
+            OnClick = BSetJointTetaRefClick
           end
           object EditLoadJointPoints: TEdit
             Left = 0
@@ -764,8 +766,8 @@ object FParams: TFParams
             Top = 4
             Width = 45
             Caption = 'Load'
-            OnClick = BLoadJointWayPointsClick
             TabOrder = 5
+            OnClick = BLoadJointWayPointsClick
           end
           object BSetAll: TButton
             Left = 204
@@ -773,8 +775,8 @@ object FParams: TFParams
             Top = 58
             Width = 45
             Caption = 'Set All'
-            OnClick = BSetAllClick
             TabOrder = 6
+            OnClick = BSetAllClick
           end
           object BSetJointWayPointTeta: TButton
             Left = 156
@@ -782,8 +784,8 @@ object FParams: TFParams
             Top = 58
             Width = 45
             Caption = 'Set WP'
-            OnClick = BSetJointWayPointTetaClick
             TabOrder = 7
+            OnClick = BSetJointWayPointTetaClick
           end
           object ComboWayPointName: TComboBox
             Left = 52
@@ -800,8 +802,8 @@ object FParams: TFParams
             Top = 4
             Width = 45
             Caption = 'Save'
-            OnClick = BJointWayPointsSaveClick
             TabOrder = 9
+            OnClick = BJointWayPointsSaveClick
           end
           object BWayPointEdit: TButton
             Left = 204
@@ -809,8 +811,8 @@ object FParams: TFParams
             Top = 28
             Width = 45
             Caption = 'Edit'
-            OnClick = BWayPointEditClick
             TabOrder = 10
+            OnClick = BWayPointEditClick
           end
         end
       end
@@ -820,8 +822,8 @@ object FParams: TFParams
         Top = 120
         Width = 59
         Caption = 'Freeze'
-        OnClick = BFreezeClick
         TabOrder = 5
+        OnClick = BFreezeClick
       end
       object BStep: TButton
         Left = 200
@@ -829,17 +831,17 @@ object FParams: TFParams
         Top = 120
         Width = 59
         Caption = 'Step'
-        OnClick = BStepClick
         TabOrder = 6
+        OnClick = BStepClick
       end
       object CBFreeze: TCheckBox
         Left = 124
-        Height = 19
+        Height = 17
         Top = 0
-        Width = 53
+        Width = 51
         Caption = 'Freeze'
-        OnClick = CBFreezeClick
         TabOrder = 7
+        OnClick = CBFreezeClick
       end
       object BSetPosition: TButton
         Left = 212
@@ -847,8 +849,8 @@ object FParams: TFParams
         Top = 14
         Width = 45
         Caption = 'Set'
-        OnClick = BSetPositionClick
         TabOrder = 8
+        OnClick = BSetPositionClick
       end
       object EditRobotX: TEdit
         Left = 140
@@ -1027,85 +1029,85 @@ object FParams: TFParams
       end
       object CBShadows: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 68
-        Width = 63
+        Width = 61
         Caption = 'Shadows'
         Checked = True
-        OnClick = CBShadowsClick
         State = cbChecked
         TabOrder = 0
+        OnClick = CBShadowsClick
       end
       object CBVsync: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 36
-        Width = 48
+        Width = 46
         Caption = 'Vsync'
-        OnClick = CBVsyncClick
         TabOrder = 1
+        OnClick = CBVsyncClick
       end
       object CBAntiAliasing: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 52
-        Width = 75
+        Width = 73
         Caption = 'AntiAliasing'
         Checked = True
-        OnClick = CBAntiAliasingClick
         State = cbChecked
         TabOrder = 2
+        OnClick = CBAntiAliasingClick
       end
       object CBGrid: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 84
-        Width = 39
+        Width = 37
         Caption = 'Grid'
         Checked = True
-        OnClick = CBGridClick
         State = cbChecked
         TabOrder = 3
+        OnClick = CBGridClick
       end
       object CBAxis: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 100
-        Width = 40
+        Width = 38
         Caption = 'Axis'
         Checked = True
-        OnClick = CBAxisClick
         State = cbChecked
         TabOrder = 4
+        OnClick = CBAxisClick
       end
       object CBGroundTexture: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 116
-        Width = 55
+        Width = 53
         Caption = 'Ground'
-        OnClick = CBGroundTextureClick
         TabOrder = 5
+        OnClick = CBGroundTextureClick
       end
       object CBSkyDome: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 132
-        Width = 64
+        Width = 62
         Caption = 'SkyDome'
         Checked = True
-        OnClick = CBSkyDomeClick
         State = cbChecked
         TabOrder = 6
+        OnClick = CBSkyDomeClick
       end
       object CBHotCPU: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 148
-        Width = 60
+        Width = 58
         Caption = 'Hot CPU'
-        OnClick = CBHotCPUClick
         TabOrder = 7
+        OnClick = CBHotCPUClick
       end
       object EditTargetFPS: TEdit
         Left = 64
@@ -1121,8 +1123,8 @@ object FParams: TFParams
         Top = 2
         Width = 32
         Caption = 'Set'
-        OnClick = BSetFPSClick
         TabOrder = 9
+        OnClick = BSetFPSClick
       end
       object RGCamera: TRadioGroup
         Left = 0
@@ -1148,6 +1150,7 @@ object FParams: TFParams
           'Above Robot'
           'Top View'
         )
+        ParentBackground = False
         TabOrder = 10
       end
       object EditCamX: TEdit
@@ -1204,8 +1207,8 @@ object FParams: TFParams
         Top = 360
         Width = 60
         AutoSize = False
-        OnKeyPress = EditGridKeyPress
         TabOrder = 15
+        OnKeyPress = EditGridKeyPress
       end
       object EditGridY: TEdit
         Left = 139
@@ -1213,16 +1216,16 @@ object FParams: TFParams
         Top = 360
         Width = 60
         AutoSize = False
-        OnKeyPress = EditGridKeyPress
         TabOrder = 16
+        OnKeyPress = EditGridKeyPress
       end
       object EditGridZ: TEdit
         Left = 202
         Height = 21
         Top = 360
         Width = 60
-        OnKeyPress = EditGridKeyPress
         TabOrder = 17
+        OnKeyPress = EditGridKeyPress
       end
       object BSGConfSet: TButton
         Left = 38
@@ -1230,8 +1233,8 @@ object FParams: TFParams
         Top = 360
         Width = 33
         Caption = 'Set'
-        OnClick = BSGConfSetClick
         TabOrder = 18
+        OnClick = BSGConfSetClick
       end
       object EditCamLookX: TEdit
         Left = 176
@@ -1290,8 +1293,8 @@ object FParams: TFParams
         Top = 306
         Width = 33
         Caption = 'Set'
-        OnClick = BSetCamParsClick
         TabOrder = 25
+        OnClick = BSetCamParsClick
       end
       object EditSetCamLookX: TEdit
         Left = 52
@@ -1326,8 +1329,8 @@ object FParams: TFParams
         Top = 306
         Width = 33
         Caption = 'Get'
-        OnClick = BGetCamPosClick
         TabOrder = 29
+        OnClick = BGetCamPosClick
       end
       object Button1: TButton
         Left = 196
@@ -1335,8 +1338,8 @@ object FParams: TFParams
         Top = 328
         Width = 33
         Caption = 'Get'
-        OnClick = Button1Click
         TabOrder = 30
+        OnClick = Button1Click
       end
       object EditTrailsCount: TEdit
         Left = 216
@@ -1362,8 +1365,8 @@ object FParams: TFParams
         Top = 114
         Width = 45
         Caption = 'Set'
-        OnClick = BSetTrailParsClick
         TabOrder = 33
+        OnClick = BSetTrailParsClick
       end
       object RGGLObjects: TRadioGroup
         Left = 192
@@ -1388,6 +1391,7 @@ object FParams: TFParams
           'Both'
         )
         OnClick = RGGLObjectsClick
+        ParentBackground = False
         TabOrder = 34
       end
       object RGSensorGL: TRadioGroup
@@ -1413,6 +1417,7 @@ object FParams: TFParams
           'None'
         )
         OnClick = RGSensorGLClick
+        ParentBackground = False
         TabOrder = 35
       end
       object BSGConfGet: TButton
@@ -1421,17 +1426,17 @@ object FParams: TFParams
         Top = 360
         Width = 33
         Caption = 'Get'
-        OnClick = BSGConfGetClick
         TabOrder = 36
+        OnClick = BSGConfGetClick
       end
       object CBFog: TCheckBox
         Left = 8
-        Height = 19
+        Height = 17
         Top = 164
-        Width = 77
+        Width = 75
         Caption = 'Fog - Color:'
-        OnClick = CBFogClick
         TabOrder = 37
+        OnClick = CBFogClick
       end
       object ComboGroundTextures: TComboBox
         Left = 88
@@ -1439,9 +1444,9 @@ object FParams: TFParams
         Top = 114
         Width = 111
         ItemHeight = 13
-        OnClick = ComboGroundTexturesClick
         Style = csDropDownList
         TabOrder = 38
+        OnClick = ComboGroundTexturesClick
       end
       object Edit3DProjection: TEdit
         Left = 0
@@ -1486,14 +1491,14 @@ object FParams: TFParams
         Top = 444
         Width = 75
         Caption = 'Export Track'
-        OnClick = BExportTrackClick
         TabOrder = 3
+        OnClick = BExportTrackClick
       end
       object CBTags: TCheckBox
         Left = 0
-        Height = 19
+        Height = 17
         Top = 472
-        Width = 43
+        Width = 41
         Caption = 'Tags'
         TabOrder = 4
       end
@@ -1703,8 +1708,8 @@ object FParams: TFParams
         Top = 0
         Width = 55
         Caption = 'Set'
-        OnClick = BPhysicsSetClick
         TabOrder = 1
+        OnClick = BPhysicsSetClick
       end
       object EditOde_dt: TEdit
         Left = 84
@@ -1744,9 +1749,9 @@ object FParams: TFParams
       end
       object CBWorldQuickStep: TCheckBox
         Left = 136
-        Height = 19
+        Height = 17
         Top = 150
-        Width = 96
+        Width = 94
         Caption = 'WorldQuickStep'
         Checked = True
         State = cbChecked
@@ -1763,9 +1768,9 @@ object FParams: TFParams
       end
       object CBEndlessWorld: TCheckBox
         Left = 136
-        Height = 19
+        Height = 17
         Top = 176
-        Width = 87
+        Width = 85
         Caption = 'Endless World'
         TabOrder = 8
       end
@@ -2128,6 +2133,7 @@ object FParams: TFParams
         BevelOuter = bvLowered
         ClientHeight = 89
         ClientWidth = 265
+        ParentBackground = False
         TabOrder = 0
         object Label45: TLabel
           Left = 8
@@ -2143,8 +2149,8 @@ object FParams: TFParams
           Top = 64
           Width = 44
           Caption = 'Write'
-          OnClick = BComWriteClick
           TabOrder = 0
+          OnClick = BComWriteClick
         end
         object EditComWrite: TEdit
           Left = 64
@@ -2160,8 +2166,8 @@ object FParams: TFParams
           Top = 4
           Width = 97
           ItemHeight = 13
-          OnDropDown = CBComPortDropDown
           TabOrder = 2
+          OnDropDown = CBComPortDropDown
         end
         object BOpenComPort: TButton
           Left = 164
@@ -2169,17 +2175,17 @@ object FParams: TFParams
           Top = 4
           Width = 45
           Caption = 'Open'
-          OnClick = BOpenComPortClick
           TabOrder = 3
+          OnClick = BOpenComPortClick
         end
         object BCloseComPort: TButton
-          Left = 212
+          Left = 164
           Height = 21
-          Top = 4
+          Top = 24
           Width = 45
           Caption = 'Close'
-          OnClick = BCloseComPortClick
           TabOrder = 4
+          OnClick = BCloseComPortClick
         end
         object CBComBaudrate: TComboBox
           Left = 64
@@ -2213,24 +2219,31 @@ object FParams: TFParams
           ParentColor = False
         end
         object CBDTR: TCheckBox
-          Left = 168
-          Height = 19
-          Top = 30
-          Width = 40
+          Left = 164
+          Height = 17
+          Top = 64
+          Width = 38
           Caption = 'DTR'
-          OnChange = CBDTRChange
           TabOrder = 6
-          Visible = False
+          OnChange = CBDTRChange
         end
         object CBRTS: TCheckBox
-          Left = 216
-          Height = 19
-          Top = 30
-          Width = 39
+          Left = 212
+          Height = 17
+          Top = 64
+          Width = 37
           Caption = 'RTS'
-          OnChange = CBRTSChange
           TabOrder = 7
-          Visible = False
+          OnChange = CBRTSChange
+        end
+        object BScanComPort: TButton
+          Left = 212
+          Height = 21
+          Top = 4
+          Width = 45
+          Caption = 'Scan'
+          TabOrder = 8
+          OnClick = BScanComPortClick
         end
       end
       object Panel2: TPanel
@@ -2242,6 +2255,7 @@ object FParams: TFParams
         BevelOuter = bvLowered
         ClientHeight = 89
         ClientWidth = 265
+        ParentBackground = False
         TabOrder = 1
         object Label46: TLabel
           Left = 12
@@ -2268,14 +2282,14 @@ object FParams: TFParams
           TabOrder = 0
           Text = '9808'
         end
-        object CBUDPConnect: TCheckBox
+        object CBUDPListen: TCheckBox
           Left = 128
-          Height = 19
+          Height = 17
           Top = 10
-          Width = 60
-          Caption = 'Connect'
-          OnClick = CBUDPConnectClick
+          Width = 46
+          Caption = 'Listen'
           TabOrder = 1
+          OnClick = CBUDPListenClick
         end
       end
       object EditRemoteIP: TEdit
@@ -2302,8 +2316,8 @@ object FParams: TFParams
         Top = 188
         Width = 69
         Caption = 'Connect'
-        OnClick = BModBusConnectClick
         TabOrder = 4
+        OnClick = BModBusConnectClick
       end
       object BModBusDisconnect: TButton
         Left = 192
@@ -2311,8 +2325,8 @@ object FParams: TFParams
         Top = 212
         Width = 69
         Caption = 'Disconnect'
-        OnClick = BModBusDisconnectClick
         TabOrder = 5
+        OnClick = BModBusDisconnectClick
       end
       object MemoModBus: TMemo
         Left = 0
@@ -2349,17 +2363,17 @@ object FParams: TFParams
       end
       object CBModBusInputOverride: TCheckBox
         Left = 12
-        Height = 19
+        Height = 17
         Top = 260
-        Width = 62
+        Width = 60
         Caption = 'Override'
         TabOrder = 10
       end
       object CBModBusOutputOverride: TCheckBox
         Left = 108
-        Height = 19
+        Height = 17
         Top = 260
-        Width = 62
+        Width = 60
         Caption = 'Override'
         TabOrder = 11
       end
@@ -2369,8 +2383,8 @@ object FParams: TFParams
         Top = 236
         Width = 45
         Caption = 'Set'
-        OnClick = BModbusOffsetSetClick
         TabOrder = 12
+        OnClick = BModbusOffsetSetClick
       end
       object ProgressBarModBus: TProgressBar
         Left = 192
@@ -2400,6 +2414,7 @@ object FParams: TFParams
     Parity = NoneParity
     FlowControl = []
     StopBits = sbOne
+    SerialHandle = 0
     Device = 'COM1'
     OnRxData = SerialComRxData
     Left = 208

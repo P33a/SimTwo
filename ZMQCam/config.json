@@ -4,11 +4,11 @@
       "FMain_Top" : "105",
       "FMain_Left" : "553",
       "FMain_Width" : "972",
-      "FMain_Height" : "894",
+      "FMain_Height" : "929",
       "EditOvisIP_Text" : "192.168.126.129",
-      "EditDistPol0_Text" : "5",
-      "EditDistPol1_Text" : "-0.017",
-      "EditDistPol2_Text" : "0",
+      "EditDistPol0_Text" : "1.5",
+      "EditDistPol1_Text" : "-0.0005",
+      "EditDistPol2_Text" : "-15E-6",
       "CBSend_Checked" : "0",
       "CBShow_Checked" : "1"
     }

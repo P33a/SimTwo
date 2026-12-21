@@ -1,12 +1,13 @@
 object FViewer: TFViewer
-  Left = 403
+  Left = 426
   Height = 524
-  Top = 156
+  Top = 132
   Width = 757
   Caption = 'SimTwo View'
   ClientHeight = 524
   ClientWidth = 757
   Color = clBtnFace
+  DoubleBuffered = False
   Font.Color = clWindowText
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
@@ -17,8 +18,9 @@ object FViewer: TFViewer
   OnKeyDown = FormKeyDown
   OnMouseWheel = FormMouseWheel
   OnShow = FormShow
+  ParentDoubleBuffered = False
   SessionProperties = 'GLDummyCamPos.Position;Top;Left;Width;Height'
-  LCLVersion = '2.1.0.0'
+  LCLVersion = '3.2.0.0'
   object GLSceneViewer: TGLSceneViewer
     Left = 0
     Height = 524
@@ -869,6 +871,28 @@ object FViewer: TFViewer
         0458434F4C02010201060A54474C424669726546580201020006000200020006
         0F474C4669726546584D616E61676572
       }
+      object GLFreeForm1: TGLFreeForm
+        Material.BackProperties.Ambient.Red = 0.200000002980232
+        Material.BackProperties.Ambient.Green = 0.200000002980232
+        Material.BackProperties.Ambient.Blue = 0.200000002980232
+        Material.BackProperties.Ambient.Alpha = 1
+        Material.BackProperties.Diffuse.Red = 0.800000011920929
+        Material.BackProperties.Diffuse.Green = 0.800000011920929
+        Material.BackProperties.Diffuse.Blue = 0.800000011920929
+        Material.BackProperties.Diffuse.Alpha = 1
+        Material.BackProperties.Emission.Alpha = 1
+        Material.BackProperties.Specular.Alpha = 1
+        Material.FrontProperties.Ambient.Red = 0.200000002980232
+        Material.FrontProperties.Ambient.Green = 0.200000002980232
+        Material.FrontProperties.Ambient.Blue = 0.200000002980232
+        Material.FrontProperties.Ambient.Alpha = 1
+        Material.FrontProperties.Diffuse.Red = 0.800000011920929
+        Material.FrontProperties.Diffuse.Green = 0.800000011920929
+        Material.FrontProperties.Diffuse.Blue = 0.800000011920929
+        Material.FrontProperties.Diffuse.Alpha = 1
+        Material.FrontProperties.Emission.Alpha = 1
+        Material.FrontProperties.Specular.Alpha = 1
+      end
     end
     object GLHUDTextObjName: TGLHUDText
       Position.Coordinates = {
@@ -1428,7 +1452,6 @@ object FViewer: TFViewer
     Enabled = False
     FixedDeltaTime = 0.0166666666666667
     Mode = cmApplicationIdle
-    SleepLength = 1
     OnProgress = GLCadencerProgress
     Left = 196
     Top = 44

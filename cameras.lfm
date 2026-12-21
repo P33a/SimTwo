@@ -7,6 +7,7 @@ object FCameras: TFCameras
   ClientHeight = 638
   ClientWidth = 649
   Color = clBtnFace
+  DoubleBuffered = False
   Font.Color = clWindowText
   Font.Height = -11
   Font.Name = 'Tahoma'
@@ -14,8 +15,9 @@ object FCameras: TFCameras
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
+  ParentDoubleBuffered = False
   SessionProperties = 'CBSendImage.Checked;SBQuality.Position;Top;Left'
-  LCLVersion = '2.1.0.0'
+  LCLVersion = '3.2.0.0'
   object PageControl: TPageControl
     Left = 0
     Height = 516
@@ -29,7 +31,6 @@ object FCameras: TFCameras
       Caption = 'Default'
       ClientHeight = 490
       ClientWidth = 641
-      
       object GLSceneViewer: TGLSceneViewer
         Left = 0
         Height = 480
@@ -95,21 +96,22 @@ object FCameras: TFCameras
       'ZMQ'
       'Script'
     )
+    ParentBackground = False
     TabOrder = 1
   end
   object CBShowJpeg: TCheckBox
     Left = 4
-    Height = 19
+    Height = 17
     Top = 520
-    Width = 72
+    Width = 70
     Caption = 'Show Jpeg'
     TabOrder = 2
   end
   object CBSendImage: TCheckBox
     Left = 84
-    Height = 19
+    Height = 17
     Top = 520
-    Width = 44
+    Width = 42
     Caption = 'Send'
     TabOrder = 3
   end
